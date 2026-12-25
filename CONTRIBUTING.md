@@ -23,7 +23,7 @@ cargo build --locked --release -p rotaeno-stabilizer
 cargo build --locked --release -p rotaeno-stabilizer --no-default-features --target-dir target/cli
 ```
 
-The first command builds the desktop app in `target/release`. The second builds a CLI-only executable in `target/cli/release`. Both are called `rotaeno-stabilizer` (`.exe` on Windows). The [release workflow](.github/workflows/release.yml) adds the variant, OS and architecture to the download names.
+The first command builds the desktop app in `target/release`. The second builds a CLI-only executable in `target/cli/release`. Both are called `rotaeno-stabilizer` (`.exe` on Windows). The [app build workflow](.github/workflows/build-app.yml) packages each variant separately and includes the OS and architecture in the download names. Windows uses `.zip`, while Linux and macOS use `.tar.gz`.
 
 ## Check a change
 

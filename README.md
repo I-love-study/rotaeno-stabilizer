@@ -2,7 +2,7 @@
 
 # Rotaeno Stabilizer · Rotaeno 录屏稳定器
 
-**简体中文** · [English](README.en.md) · [日本語](README.ja.md)
+**简体中文** · [English](README.en.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
 玩 Rotaeno 时，手机跟着谱面转，录屏里的判定区也会转。把原始录屏放进来，程序会读取四角的旋转标记，逐帧转回画面，让判定区始终朝上。
 
@@ -30,7 +30,7 @@
 
 1. **录屏前**，在 Rotaeno 里开启 V2 直播录像。保留原始录屏，别裁掉画面四角的标记。
 2. 安装 [FFmpeg](https://ffmpeg.org/download.html)，把 `ffmpeg` 和 `ffprobe` 所在目录加入 `PATH`。新开终端，运行 `ffmpeg -version` 和 `ffprobe -version` 检查安装。
-3. 在 [Releases](https://github.com/I-love-study/rotaeno-stabilizer/releases) 的 2.x 版本下，按系统和处理器架构下载文件名含 **desktop** 的程序。桌面版无需安装 Python。默认的传统模式无需 Vulkan。
+3. 在 [Releases](https://github.com/I-love-study/rotaeno-stabilizer/releases) 的 2.x 版本下，按系统和处理器架构下载并解压文件名含 **desktop** 的压缩包。Windows 下载 `.zip`，Linux 和 macOS 下载 `.tar.gz`。桌面版无需安装 Python。默认的传统模式无需 Vulkan。
 4. 打开程序，选择「输入视频」，确认「输出视频」的保存位置。想加曲绘的话，在「封面图片」里选好图片。
 5. 点击「开始」。传统模式会先分析旋转角度，再编码视频。处理失败时，展开「详细日志」查看 FFmpeg 的错误信息。
 
@@ -42,7 +42,7 @@
 
 ## 命令行
 
-桌面版带参数启动时也能使用命令行。没有桌面环境可以下载 **cli** 版。下面假设可执行文件已命名为 `rotaeno-stabilizer` 并加入 `PATH`。在 PowerShell 中也可以直接使用下载的文件名，例如 `.\rotaeno-stabilizer-cli-Windows-X64.exe`。
+桌面版带参数启动时也能使用命令行。没有桌面环境可以下载并解压 **cli** 版。下面假设可执行文件已命名为 `rotaeno-stabilizer` 并加入 `PATH`。在 PowerShell 中也可以直接运行解压出的文件，例如 `.\rotaeno-stabilizer-cli-Windows-X64.exe`。
 
 ```sh
 # 导出稳定后的视频
@@ -59,7 +59,7 @@ rotaeno-stabilizer -i recording.mp4 -o cover.mp4 --cover jacket.png --vfr
 
 ## 从 1.x 升级
 
-2.0 用 Rust 重写了桌面版和命令行工具。原来的 Python 桌面版保留在 [v1.x 分支](https://github.com/I-love-study/rotaeno-stabilizer/tree/v1.x)，也可以直接[下载 1.0.2](https://github.com/I-love-study/rotaeno-stabilizer/releases/tag/v1.0.2)。
+2.0 用 Rust 重写了桌面版和命令行工具。原来的 Python 桌面版保留在 [v1.x 分支](https://github.com/I-love-study/rotaeno-stabilizer/tree/v1.x)，也可以直接[下载 1.0.3](https://github.com/I-love-study/rotaeno-stabilizer/releases/tag/v1.0.3)。
 
 如果你用脚本批量处理录屏，请把输入文件改为用 `-i` 指定，把旧版的 `-bg` / `--background-path` 改为 `--cover`。要在 Python 里直接调用新版处理引擎，请看 [Python 绑定](crates/python/README.md)。
 
