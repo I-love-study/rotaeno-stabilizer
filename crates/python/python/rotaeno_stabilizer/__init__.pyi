@@ -1,10 +1,10 @@
 from collections.abc import Callable
 from os import PathLike
 from pathlib import Path
-from typing import Literal, final
+from typing import Literal, TypeAlias, final
 
-_Path = str | PathLike[str]
-_Backend = Literal["legacy", "pipeline", "libplacebo"]
+_Path: TypeAlias = str | PathLike[str]
+_Backend: TypeAlias = Literal["legacy", "pipeline", "libplacebo"]
 
 @final
 class VideoInfo:

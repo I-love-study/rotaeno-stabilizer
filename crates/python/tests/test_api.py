@@ -1,12 +1,12 @@
 """Run with unittest after installing the wheel. Requires ffmpeg and ffprobe."""
-from concurrent.futures import ThreadPoolExecutor
 import subprocess
 import sys
 import sysconfig
-from threading import get_ident
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import get_ident
 
 import rotaeno_stabilizer as rs
 
