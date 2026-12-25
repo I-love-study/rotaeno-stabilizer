@@ -1,8 +1,17 @@
+> **This package is deprecated.**
+>
+> 1.0.3 is the final release of the original Python implementation.
+> The Rust rewrite will ship as `rotaeno-stabilizer` starting with 2.0.
+>
+> 1.0.3 是原 Python 版的最后一个版本。自 2.0 起，Rotaeno Stabilizer 使用 Rust 重写，Python 包名也将修正为 `rotaeno-stabilizer`。
+>
+> [GitHub](https://github.com/I-love-study/rotaeno-stabilizer) · [Python 1.x](https://github.com/I-love-study/rotaeno-stabilizer/tree/v1.x)
+
 # PY ROTAENO Stablizer GUI
 
 Rotaeno 录屏稳定器
 
-![Support Python Version](https://img.shields.io/python/required-version-toml?tomlFilePath=https%3A%2F%2Fraw.githubusercontent.com%2FI-love-study%2Fpy-rotaeno-stablizer-gui%2Fmain%2Fpyproject.toml)
+![Support Python Version](https://img.shields.io/python/required-version-toml?tomlFilePath=https%3A%2F%2Fraw.githubusercontent.com%2FI-love-study%2Frotaeno-stabilizer%2Fv1.x%2Fpyproject.toml)
 
 ## 特点
 
@@ -68,8 +77,8 @@ Codec check:
 > 请确保你安装了 `Git`, `python` 和 `ffmpeg`，且将其放置在环境变量中
 
 ```bash
-git clone https://github.com/I-love-study/py-rotaeno-stablizer-gui.git
-cd py-rotaeno-stablizer-gui
+git clone --branch v1.x https://github.com/I-love-study/rotaeno-stabilizer.git
+cd rotaeno-stabilizer
 pip install -r requirements.txt
 ```
 

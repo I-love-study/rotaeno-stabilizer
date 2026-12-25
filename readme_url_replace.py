@@ -4,8 +4,8 @@ from pathlib import Path
 from mdformat.renderer import MDRenderer
 
 GITHUB_USER = "I-love-study"
-GITHUB_REPO = "py-rotaeno-stablizer-gui"
-GITHUB_BRANCH = "main"
+GITHUB_REPO = "rotaeno-stabilizer"
+GITHUB_BRANCH = "v1.x"
 
 def convert_relative_links(text: str) -> str:
     md = MarkdownIt()

@@ -8,12 +8,12 @@ dependencies = [
     "pillow>=11.0.0",
     "rtoml>=0.11.0; python_version<\"3.11\""
 ]
-description = "Python Rotaeno Stablizer with high performance"
+description = "Legacy Python implementation of Rotaeno Stabilizer. Development continues under rotaeno-stabilizer."
 license = "LGPL-3.0-or-later"
 name = "rotaeno-stablizer"
 readme = "README.md"
 requires-python = ">=3.10"
-version = "1.0.2"
+version = "1.0.3"
 
 [dependency-groups]
 dev = [
