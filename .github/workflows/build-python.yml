@@ -19,7 +19,6 @@ jobs:
           - { os: windows-latest,   target: x86_64 }
           - { os: windows-11-arm,   target: aarch64 }
           - { os: macos-15,         target: aarch64 }
-          - { os: macos-15-intel,   target: x86_64 }
         abi:
           - { feature: abi3, python: "3.12", interpreter: cp312-cp312, tag: cp312-abi3 }
           - { feature: abi3t, python: "3.15t", interpreter: cp315-cp315t, tag: cp315-abi3.abi3t }
@@ -82,12 +81,27 @@ jobs:
         if: *native
         with:
           python-version: ${{ matrix.abi.python }}
-      - uses: AnimMouse/setup-ffmpeg@v1
-        if: *native
+
+      - name: Install FFmpeg on Linux
+        if: runner.os == 'Linux' && matrix.platform.manylinux != 'musllinux_1_2'
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Install FFmpeg on macOS
+        if: runner.os == 'macOS'
+        run: brew install ffmpeg
+      - name: Install FFmpeg on Windows
+        if: runner.os == 'Windows'
+        run: |
+          choco install ffmpeg -y
+          # Cancellation must terminate the encoder itself, not a Chocolatey shim.
+          $exe = Get-ChildItem "$env:ChocolateyInstall\lib\ffmpeg" -Recurse -Filter ffmpeg.exe -File | Select-Object -First 1
+          if (!$exe) { throw "FFmpeg executable missing from Chocolatey package" }
+          $exe.DirectoryName >> $env:GITHUB_PATH
+
       - name: Run wheel tests
         if: *native
         shell: bash
         run: |
+          which ffmpeg ffprobe
           python -m pip install --no-index dist/*.whl
           python -m unittest discover -s crates/python/tests -v
 

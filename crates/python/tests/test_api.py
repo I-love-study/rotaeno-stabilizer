@@ -58,11 +58,12 @@ class ApiTests(unittest.TestCase):
 
         self.output.write_bytes(b"original")
         for backend in ("pipeline", "legacy"):
-            with self.subTest(backend=backend), self.assertRaisesRegex(LookupError, "stopped"):
-                rs.stabilize(self.source, self.output, force=True, backend=backend,
-                             encoder="libx264", decoder="h264", progress=stop)
-            self.assertEqual(self.output.read_bytes(), b"original")
-            self.assertFalse(list(self.directory.glob(".rotaeno-*")))
+            with self.subTest(backend=backend):
+                with self.assertRaisesRegex(LookupError, "stopped"):
+                    rs.stabilize(self.source, self.output, force=True, backend=backend,
+                                 encoder="libx264", decoder="h264", progress=stop)
+                self.assertEqual(self.output.read_bytes(), b"original")
+                self.assertFalse(list(self.directory.glob(".rotaeno-*")))
 
     def test_errors(self):
         with self.assertRaises(FileNotFoundError):

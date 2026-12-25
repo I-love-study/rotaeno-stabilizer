@@ -2,6 +2,7 @@ name: Release builds
 
 on:
   push:
+    branches: [main]
     tags: ["v*"]
   workflow_dispatch:
 
@@ -10,14 +11,28 @@ permissions:
 
 jobs:
   version:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.ref_type == 'tag' ||
+      startsWith(github.event.head_commit.message, 'release: ')
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
-      - name: Check release tag
+      - name: Validate release version
+        id: version
         if: github.event_name == 'push'
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           version=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["version"])')
-          test "$GITHUB_REF_NAME" = "v$version" || { echo "Expected v$version"; exit 1; }
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            test "$GITHUB_REF_NAME" = "v$version" || { echo "Expected v$version"; exit 1; }
+          else
+            test "${MESSAGE%%$'\n'*}" = "release: $version" || { echo "Expected release: $version"; exit 1; }
+          fi
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
 
   python:
     needs: version
@@ -27,9 +42,33 @@ jobs:
     needs: version
     uses: ./.github/workflows/build-app.yml
 
-  pypi:
+  tag:
     if: github.event_name == 'push'
-    needs: python
+    needs: [version, python, app]
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    outputs:
+      name: ${{ needs.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Create or verify release tag
+        env:
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          ref="refs/tags/$TAG"
+          existing=$(git ls-remote --refs origin "$ref")
+          if [[ "$GITHUB_REF_TYPE" == branch && -z "$existing" ]]; then
+            git push origin "$GITHUB_SHA:$ref"
+          fi
+          git fetch --no-tags origin "$ref"
+          test "$(git rev-parse 'FETCH_HEAD^{commit}')" = "$GITHUB_SHA" || {
+            echo "$TAG points to a different commit"
+            exit 1
+          }
+
+  pypi:
+    needs: tag
     runs-on: ubuntu-26.04
     environment: pypi
     permissions:
@@ -45,14 +84,13 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           dist = Path("dist")
-          assert len(list(dist.glob("*.whl"))) == 16
+          assert len(list(dist.glob("*.whl"))) == 14
           assert len(list(dist.glob("*.tar.gz"))) == 1
           PY
       - uses: pypa/gh-action-pypi-publish@release/v1
 
   github-release:
-    if: github.event_name == 'push'
-    needs: app
+    needs: tag
     runs-on: ubuntu-26.04
     permissions:
       contents: write
@@ -64,11 +102,12 @@ jobs:
           path: dist
       - name: Publish GitHub Release
         env:
+          TAG: ${{ needs.tag.outputs.name }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
           else
-            gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --generate-notes
+            gh release create "$TAG" dist/* --verify-tag --generate-notes
           fi
