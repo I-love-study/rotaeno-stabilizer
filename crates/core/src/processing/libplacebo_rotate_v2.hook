@@ -1,0 +1,143 @@
+//!HOOK MAIN
+//!BIND HOOKED
+//!SAVE ROTATION_ANGLE
+//!WIDTH 1
+//!HEIGHT 1
+//!COMPONENTS 2
+//!DESC Rotaeno RotationV2 angle decode
+
+const int SAMPLE_CENTER = 4;
+
+ivec2 clamp_pixel(ivec2 p, ivec2 size)
+{
+    return clamp(p, ivec2(0), size - ivec2(1));
+}
+
+vec3 average_corner(ivec2 center, ivec2 size)
+{
+    vec3 sum = vec3(0.0);
+    // Match the CPU path: average the central 2x2 RGB24 samples.
+    ivec2 origin = center - ivec2(1);
+    for (int y = 0; y < 2; y++) {
+        for (int x = 0; x < 2; x++) {
+            ivec2 p = clamp_pixel(origin + ivec2(x, y), size);
+            vec3 rgb = clamp(HOOKED_mul * texelFetch(HOOKED_raw, p, 0).rgb, 0.0, 1.0);
+            sum += floor(rgb * 255.0 + 0.5);
+        }
+    }
+    return floor(sum / 4.0 + 0.5);
+}
+
+uint decode_code()
+{
+    ivec2 size = ivec2(HOOKED_size);
+    vec3 samples[4];
+    samples[0] = average_corner(ivec2(SAMPLE_CENTER), size);
+    samples[1] = average_corner(ivec2(size.x - SAMPLE_CENTER, SAMPLE_CENTER), size);
+    samples[2] = average_corner(ivec2(SAMPLE_CENTER, size.y - SAMPLE_CENTER), size);
+    samples[3] = average_corner(ivec2(size.x - SAMPLE_CENTER, size.y - SAMPLE_CENTER), size);
+
+    uint bits = 0u;
+    uint bit = 0u;
+    for (int corner = 0; corner < 4; corner++) {
+        for (int channel = 0; channel < 3; channel++) {
+            if (samples[corner][channel] > 127.0)
+                bits |= 1u << (11u - bit);
+            bit++;
+        }
+    }
+    return bits;
+}
+
+vec4 hook()
+{
+    // Split the 12-bit code before normalizing so it survives an 8-bit UNORM SAVE texture.
+    uint code = decode_code();
+    uint high = code >> 4u;
+    uint low = code & 15u;
+    return vec4(float(high) / 255.0, float(low) / 15.0, 0.0, 1.0);
+}
+
+//!HOOK MAIN
+//!BIND HOOKED
+//!BIND ROTATION_ANGLE
+//!WIDTH @OUTPUT_W@
+//!HEIGHT @OUTPUT_H@
+//!DESC Rotaeno GPU crop rotate mask
+
+// Rust fills these values before FFmpeg loads the standalone hook file.
+const float TWO_PI = 6.28318530717958647692;
+const vec2 VIDEO_SIZE = vec2(@VIDEO_W@, @VIDEO_H@);
+const vec2 OUTPUT_SIZE = vec2(@OUTPUT_W@, @OUTPUT_H@);
+const vec2 CROP_ORIGIN = vec2(@CROP_X@, @CROP_Y@);
+const vec2 CROP_SIZE = vec2(@CROP_W@, @CROP_H@);
+const bool CIRCLE_CROP = @CIRCLE_CROP@;
+const int ROTATION_FILTER = @ROTATION_FILTER@;
+
+vec4 sample_rotated_source(vec2 uv)
+{
+    if (ROTATION_FILTER == 0) {
+        ivec2 size = ivec2(HOOKED_size);
+        ivec2 pixel = clamp(
+            ivec2(floor(uv * vec2(size))),
+            ivec2(0),
+            size - ivec2(1)
+        );
+        return HOOKED_mul * texelFetch(HOOKED_raw, pixel, 0);
+    }
+
+    // HOOKED_tex uses the libplacebo texture sampler, which is linear for
+    // this path and keeps the rotated image smooth without extra shader taps.
+    return HOOKED_tex(uv);
+}
+
+vec4 rotated_layer()
+{
+    vec2 output_px = HOOKED_pos * OUTPUT_SIZE;
+    // Center the rotated crop in the output, including cropped (negative)
+    // offsets. A non-circular display-all canvas includes the full diagonal.
+    vec2 rotated_centered_px = output_px - 0.5 * OUTPUT_SIZE;
+    vec4 encoded_angle = ROTATION_ANGLE_tex(vec2(0.5));
+    float high = floor(encoded_angle.r * 255.0 + 0.5);
+    float low = floor(encoded_angle.g * 15.0 + 0.5);
+    float code = high * 16.0 + low;
+    float angle = -code * TWO_PI / 4096.0;
+    float c = cos(angle);
+    float s = sin(angle);
+    vec2 source_uv = CROP_ORIGIN + CROP_SIZE * (vec2(0.5) +
+        (mat2(c, s, -s, c) * rotated_centered_px) / VIDEO_SIZE);
+    if (any(lessThan(source_uv, vec2(0.0))) || any(greaterThan(source_uv, vec2(1.0))))
+        return vec4(0.0);
+
+    // Match the existing FFmpeg order: crop -> alphamerge -> rotate.
+    // Evaluate the mask in pre-rotation crop coordinates, so its boundary
+    // rotates with the frame instead of staying axis-aligned in the output.
+    vec2 crop_uv = (source_uv - CROP_ORIGIN) / CROP_SIZE;
+    if (any(lessThan(crop_uv, vec2(0.0))) || any(greaterThan(crop_uv, vec2(1.0))))
+        return vec4(0.0);
+
+    float alpha = 1.0;
+    if (CIRCLE_CROP) {
+        // The CPU mask is drawn at 2x resolution: its final radius is w/2.
+        float radius = VIDEO_SIZE.x * 0.5;
+        float distance_to_center = length((crop_uv - vec2(0.5)) * VIDEO_SIZE);
+        alpha = 1.0 - smoothstep(radius - 1.0, radius + 1.0, distance_to_center);
+    }
+
+    vec4 color = sample_rotated_source(source_uv);
+    color.a *= alpha;
+    return color;
+}
+
+vec4 hook()
+{
+    vec4 color = rotated_layer();
+    if (!@DRAW_BACKGROUND@)
+        return color;
+
+    // Same white stroke on black as VideoGeometry::background(None).
+    float radius = length((HOOKED_pos - vec2(0.5)) * OUTPUT_SIZE);
+    float distance_to_ring = abs(radius - @RING_RADIUS@);
+    float ring = clamp(0.5 * @RING_WIDTH@ + 0.5 - distance_to_ring, 0.0, 1.0);
+    return vec4(mix(vec3(ring), color.rgb, color.a), 1.0);
+}

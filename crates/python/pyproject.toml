@@ -1,0 +1,13 @@
+[build-system]
+requires = ["maturin>=1.17,<2"]
+build-backend = "maturin"
+
+[project]
+name = "rotaeno-stablizer"
+requires-python = ">=3.12"
+dynamic = ["version"]
+
+[tool.maturin]
+python-source = "python"
+module-name = "rotaeno_stablizer._rotaeno_stablizer"
+

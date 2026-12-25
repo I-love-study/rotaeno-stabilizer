@@ -1,57 +1,119 @@
-name: Release Build & Publish
+name: Release builds
 
 on:
+  workflow_dispatch:
   push:
-    tags:
-      - "v*.*.*"
+    tags: ["v*"]
+
+permissions:
+  contents: write
 
 jobs:
-  main_job:
-    name: Build Windows Standalone
-    runs-on: windows-latest
-    permissions:
-      id-token: write   # 允许 OIDC token 认证
-      contents: write   # 允许读写仓库内容
-
+  wheel:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest, macos-latest]
+        python: ["3.12", "3.14t", "3.15t"]
+        include:
+          - python: "3.12"
+            features: --features abi3
+            tag: cp312-abi3
+          - python: "3.14t"
+            features: ""
+            tag: cp314-cp314t
+          - python: "3.15t"
+            features: --features abi3t
+            tag: cp315-abi3.abi3t
+    runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@v4
-  
-    - name: Add msbuild to PATH
-      uses: microsoft/setup-msbuild@v2
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: PyO3/maturin-action@v1
+        with:
+          maturin-version: v1.17.0
+          args: >-
+            --locked --release -m crates/python/Cargo.toml --out dist
+            --no-default-features ${{ matrix.features }}
+            -i ${{ runner.os == 'Linux' && matrix.python || 'python' }}
+          manylinux: "2_28"
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - if: runner.os == 'macOS'
+        run: brew install ffmpeg
+      - if: runner.os == 'Windows'
+        uses: FedericoCarboni/setup-ffmpeg@v3
+      - name: Test installed wheel
+        run: |
+          python -c "from pathlib import Path; assert len(list(Path('dist').glob('*-${{ matrix.tag }}-*.whl'))) == 1"
+          python -m pip install --upgrade pip
+          python -m pip install --no-index --find-links dist rotaeno-stablizer
+          python -m unittest discover -s crates/python/tests -v
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wheel-${{ matrix.tag }}-${{ runner.os }}-${{ runner.arch }}
+          path: dist/*.whl
+          if-no-files-found: error
 
-    - name: Install UPX
-      run: |
-        choco install upx
+  app:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest, macos-latest]
+        variant: [desktop, cli]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - if: runner.os == 'Linux' && matrix.variant == 'desktop'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libfontconfig1-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev libxcb-shape0-dev libxcb-xfixes0-dev libxcb-render0-dev libxcb-xkb-dev libxcb-randr0-dev libasound2-dev libssl-dev libvulkan-dev clang
+      - if: matrix.variant == 'desktop'
+        run: cargo test --locked -p rotaeno-stablizer-core
+      - run: cargo build --locked --release -p rotaeno-stablizer ${{ matrix.variant == 'cli' && '--no-default-features' || '' }}
+      - name: Name the CLI executable
+        if: matrix.variant == 'cli'
+        shell: bash
+        env:
+          EXE_SUFFIX: ${{ runner.os == 'Windows' && '.exe' || '' }}
+        run: cp "target/release/rotaeno-stablizer${EXE_SUFFIX}" "target/release/rotaeno-stablizer-cli${EXE_SUFFIX}"
+      - name: Prepare named release asset
+        shell: pwsh
+        env:
+          VARIANT: ${{ matrix.variant }}
+          TARGET_OS: ${{ runner.os }}
+          TARGET_ARCH: ${{ runner.arch }}
+        run: |
+          $suffix = if ($env:TARGET_OS -eq 'Windows') { '.exe' } else { '' }
+          $cliSuffix = if ($env:VARIANT -eq 'cli') { '-cli' } else { '' }
+          $source = "target/release/rotaeno-stablizer$cliSuffix$suffix"
+          $destination = "dist/rotaeno-stablizer-$($env:VARIANT)-$($env:TARGET_OS)-$($env:TARGET_ARCH)$suffix"
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item $source $destination
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.variant }}-${{ runner.os }}-${{ runner.arch }}
+          path: dist/*
+          if-no-files-found: error
 
-    - name: Setup PDM
-      uses: pdm-project/setup-pdm@v4
-      with:
-        python-version: '3.13'
-        architecture: 'x64'
-
-    - name: Install dependencies
-      run: pdm install
-
-    # 将 README.md 中的相对路径转换为绝对路径
-    - name: Turn reletive link to absolute link in README
-      run: pdm run readme_url_replace.py
-
-    - name: Build pypi package & publish
-      run: pdm publish --skip-existing
-
-    - name: Build Standalone
-      run: |
-        pdm run nuitka --standalone rotaeno_stablizer --output-dir=build --python-flag=-m --plugin-enable=upx,tk-inter --lto=yes --include-data-files=rotaeno_stablizer/*.png=rotaeno_stablizer/ --windows-icon-from-ico=rotaeno_stablizer/logo.png --include-package-data=CTkMessagebox --assume-yes-for-downloads
-
-    - name: Copy config.toml to dist
-      run: |
-        cp config.toml ./build/rotaeno_stablizer.dist
-
-    - name: Turn dist to 7z file
-      run: |
-        7z a -t7z rotaeno_stablizer_win64.7z -mx=9 ./build/rotaeno_stablizer.dist
-
-    - name: Release
-      uses: softprops/action-gh-release@v2
-      with:
-        files: ./rotaeno_stablizer_win64.7z
+  github-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [wheel, app]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          path: artifacts
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" artifacts/*/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" artifacts/*/* --verify-tag --generate-notes
+          fi

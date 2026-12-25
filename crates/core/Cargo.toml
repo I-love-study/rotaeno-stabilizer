@@ -1,0 +1,22 @@
+[package]
+name = "rotaeno-stablizer-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Video stabilization engine for Rotaeno game recordings"
+
+[dependencies]
+anyhow.workspace = true
+log.workspace = true
+serde.workspace = true
+tiny-skia.workspace = true
+# Use the installed FFmpeg. Skip the HTTP client and archive extractors.
+ffmpeg-sidecar = { version = "2.7.1", default-features = false }
+serde_json = "1"
+tempfile = "3"
+same-file = "1"
+
+[[bench]]
+name = "pipeline"
+harness = false
