@@ -1,0 +1,62 @@
+name: Build apps
+
+on:
+  workflow_call:
+    inputs:
+      full:
+        required: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.full && '["ubuntu-26.04", "windows-latest", "macos-15"]' || '["ubuntu-26.04"]') }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libfontconfig1-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev libxcb-shape0-dev libxcb-xfixes0-dev libxcb-render0-dev libxcb-xkb-dev libxcb-randr0-dev libasound2-dev libssl-dev libvulkan-dev clang
+      - run: cargo test --locked -p rotaeno-stabilizer-core
+      - name: Build desktop and CLI
+        shell: bash
+        env:
+          PLATFORM: ${{ runner.os }}-${{ runner.arch }}
+          EXT: ${{ runner.os == 'Windows' && '.exe' || '' }}
+        run: |
+          mkdir -p dist
+          cargo build --locked --release -p rotaeno-stabilizer
+          cp "target/release/rotaeno-stabilizer$EXT" "dist/rotaeno-stabilizer-desktop-$PLATFORM$EXT"
+          cargo build --locked --release -p rotaeno-stabilizer --no-default-features
+          cp "target/release/rotaeno-stabilizer$EXT" "dist/rotaeno-stabilizer-cli-$PLATFORM$EXT"
+      - name: Package Windows apps
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          foreach ($variant in 'desktop', 'cli') {
+            $name = "rotaeno-stabilizer-$variant-$env:RUNNER_OS-$env:RUNNER_ARCH"
+            Compress-Archive -LiteralPath "dist/$name.exe" -DestinationPath "dist/$name.zip" -Force
+          }
+      - name: Package Linux and macOS apps
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          for variant in desktop cli; do
+            name="rotaeno-stabilizer-$variant-$RUNNER_OS-$RUNNER_ARCH"
+            tar -czf "dist/$name.tar.gz" -C dist "$name"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: app-${{ runner.os }}-${{ runner.arch }}
+          path: |
+            dist/*.zip
+            dist/*.tar.gz
+          compression-level: 0
+          if-no-files-found: error
