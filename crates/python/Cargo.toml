@@ -1,5 +1,5 @@
 [package]
-name = "rotaeno-stablizer-python"
+name = "rotaeno-stabilizer-python"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -7,7 +7,7 @@ authors.workspace = true
 description = "Python bindings for the Rotaeno Stabilizer engine"
 
 [lib]
-name = "_rotaeno_stablizer"
+name = "_rotaeno_stabilizer"
 crate-type = ["cdylib"]
 
 # Build each stable ABI separately. Maturin otherwise prioritizes abi3t
@@ -19,6 +19,6 @@ abi3t = ["pyo3/abi3t-py315"]
 
 [dependencies]
 anyhow.workspace = true
-rotaeno-stablizer-core.workspace = true
+rotaeno-stabilizer-core.workspace = true
 pyo3 = "0.30.1"
 

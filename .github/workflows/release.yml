@@ -49,7 +49,7 @@ jobs:
         run: |
           python -c "from pathlib import Path; assert len(list(Path('dist').glob('*-${{ matrix.tag }}-*.whl'))) == 1"
           python -m pip install --upgrade pip
-          python -m pip install --no-index --find-links dist rotaeno-stablizer
+          python -m pip install --no-index --find-links dist rotaeno-stabilizer
           python -m unittest discover -s crates/python/tests -v
       - uses: actions/upload-artifact@v7
         with:
@@ -72,14 +72,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libfontconfig1-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev libxcb-shape0-dev libxcb-xfixes0-dev libxcb-render0-dev libxcb-xkb-dev libxcb-randr0-dev libasound2-dev libssl-dev libvulkan-dev clang
       - if: matrix.variant == 'desktop'
-        run: cargo test --locked -p rotaeno-stablizer-core
-      - run: cargo build --locked --release -p rotaeno-stablizer ${{ matrix.variant == 'cli' && '--no-default-features' || '' }}
+        run: cargo test --locked -p rotaeno-stabilizer-core
+      - run: cargo build --locked --release -p rotaeno-stabilizer ${{ matrix.variant == 'cli' && '--no-default-features' || '' }}
       - name: Name the CLI executable
         if: matrix.variant == 'cli'
         shell: bash
         env:
           EXE_SUFFIX: ${{ runner.os == 'Windows' && '.exe' || '' }}
-        run: cp "target/release/rotaeno-stablizer${EXE_SUFFIX}" "target/release/rotaeno-stablizer-cli${EXE_SUFFIX}"
+        run: cp "target/release/rotaeno-stabilizer${EXE_SUFFIX}" "target/release/rotaeno-stabilizer-cli${EXE_SUFFIX}"
       - name: Prepare named release asset
         shell: pwsh
         env:
@@ -89,8 +89,8 @@ jobs:
         run: |
           $suffix = if ($env:TARGET_OS -eq 'Windows') { '.exe' } else { '' }
           $cliSuffix = if ($env:VARIANT -eq 'cli') { '-cli' } else { '' }
-          $source = "target/release/rotaeno-stablizer$cliSuffix$suffix"
-          $destination = "dist/rotaeno-stablizer-$($env:VARIANT)-$($env:TARGET_OS)-$($env:TARGET_ARCH)$suffix"
+          $source = "target/release/rotaeno-stabilizer$cliSuffix$suffix"
+          $destination = "dist/rotaeno-stabilizer-$($env:VARIANT)-$($env:TARGET_OS)-$($env:TARGET_ARCH)$suffix"
           New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item $source $destination
       - uses: actions/upload-artifact@v7

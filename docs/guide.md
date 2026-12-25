@@ -45,7 +45,7 @@ cannot be combined with `--fps`. The GUI's Frame timing → VFR selection and `[
 same mode; `--cfr` overrides the configuration. The tiny-skia pipeline supports CFR only.
 
 ```text
-rotaeno-stablizer --libplacebo --vfr -i input.mp4 -o output.mp4 --mask mask.mp4
+rotaeno-stabilizer --libplacebo --vfr -i input.mp4 -o output.mp4 --mask mask.mp4
 ```
 
 Video and mask share one decode/rotation pass. Masks contain alpha coverage and use the
@@ -97,7 +97,7 @@ an arbitrary rotated UV lookup.
 
 ## Configuration and path handling
 
-A missing default `config.toml` uses built-in defaults. An explicitly selected `--config` must exist, be readable, and contain valid TOML. `[other] loglevel` controls logging (`RUST_LOG` takes precedence). The desktop build opens the GUI by default when started without arguments. Passing arguments or setting `default_gui = false` starts the CLI. The `rotaeno-stablizer-cli` build always starts the CLI.
+A missing default `config.toml` uses built-in defaults. An explicitly selected `--config` must exist, be readable, and contain valid TOML. `[other] loglevel` controls logging (`RUST_LOG` takes precedence). The desktop build opens the GUI by default when started without arguments. Passing arguments or setting `default_gui = false` starts the CLI. The `rotaeno-stabilizer-cli` build always starts the CLI.
 
 Translations and the wordmark are embedded. Windows icons are generated in Cargo's `OUT_DIR`, without modifying the source tree. Input/output protection checks hard-link aliases, and FFmpeg filter paths support quotes, spaces, commas, and brackets. The tiny-skia pipeline defaults to bilinear rotation sampling; `--rotation-filter nearest` is also supported.
 
@@ -123,5 +123,5 @@ values are filled in, FFmpeg/libplacebo can run the hook independently.
 The application can prepare the hook and invoke the same FFmpeg-only path:
 
 ```powershell
-rotaeno-stablizer --libplacebo --vulkan-device auto -i input.mp4 -o output.mp4
+rotaeno-stabilizer --libplacebo --vulkan-device auto -i input.mp4 -o output.mp4
 ```

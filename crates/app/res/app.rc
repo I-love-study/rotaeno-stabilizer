@@ -19,9 +19,9 @@ BEGIN
       VALUE "CompanyName", "ILStudy"
       VALUE "FileDescription", APP_DESCRIPTION
       VALUE "FileVersion", APP_VERSION
-      VALUE "InternalName", "rotaeno-stablizer"
+      VALUE "InternalName", "rotaeno-stabilizer"
       VALUE "LegalCopyright", "Copyright (c) ILStudy"
-      VALUE "OriginalFilename", "rotaeno-stablizer.exe"
+      VALUE "OriginalFilename", "rotaeno-stabilizer.exe"
       VALUE "ProductName", "Rotaeno Stabilizer"
       VALUE "ProductVersion", APP_VERSION
     END

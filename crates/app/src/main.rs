@@ -1,14 +1,14 @@
 use clap::Parser;
 use log::info;
-use rotaeno_stablizer::i18n;
-use rotaeno_stablizer_core::processing::{
+use rotaeno_stabilizer::i18n;
+use rotaeno_stabilizer_core::processing::{
     self, Backend, ProcessingOptions, ProcessingProgress, ProcessingStage, RotationFilter,
 };
 use std::path::PathBuf;
 
 #[derive(Parser, Debug)]
 #[command(
-    name = "rotaeno-stablizer",
+    name = "rotaeno-stabilizer",
     version,
     about = "Video stabilization tool for Rotaeno game recordings"
 )]
@@ -172,7 +172,7 @@ fn main() -> anyhow::Result<()> {
         .config
         .clone()
         .unwrap_or_else(|| PathBuf::from("config.toml"));
-    let config = match rotaeno_stablizer::Config::load(&config_path) {
+    let config = match rotaeno_stabilizer::Config::load(&config_path) {
         Ok(config) => config,
         Err(error)
             if args.config.is_none()
@@ -180,7 +180,7 @@ fn main() -> anyhow::Result<()> {
                     .downcast_ref::<std::io::Error>()
                     .is_some_and(|error| error.kind() == std::io::ErrorKind::NotFound) =>
         {
-            rotaeno_stablizer::Config::default()
+            rotaeno_stabilizer::Config::default()
         }
         Err(error) => return Err(error),
     };
@@ -199,7 +199,7 @@ fn main() -> anyhow::Result<()> {
     #[cfg(feature = "gpui-gui")]
     if no_arguments && config.other.default_gui {
         let show_warning = config.other.show_warning;
-        return rotaeno_stablizer::gpui_app::run(config, opts, show_warning);
+        return rotaeno_stabilizer::gpui_app::run(config, opts, show_warning);
     }
     run_cli(opts)
 }
@@ -221,7 +221,7 @@ mod tests {
 
     #[test]
     fn explicit_fps_overrides_configured_vfr() {
-        let mut config = rotaeno_stablizer::Config::default();
+        let mut config = rotaeno_stabilizer::Config::default();
         config.video.vfr = true;
         let args = CliArgs::parse_from(["app", "--fps", "60"]);
         let opts = resolve_options(&args, &config).unwrap();
@@ -233,7 +233,7 @@ mod tests {
 
 fn resolve_options(
     args: &CliArgs,
-    config: &rotaeno_stablizer::Config,
+    config: &rotaeno_stabilizer::Config,
 ) -> anyhow::Result<ProcessingOptions> {
     let mut opts = config.processing_options()?;
     opts.backend = args
@@ -255,7 +255,7 @@ fn resolve_options(
         opts.rotation_version = version;
     }
     opts.force = args.force;
-    opts.frame_rate = rotaeno_stablizer_core::FrameRate::resolve(
+    opts.frame_rate = rotaeno_stabilizer_core::FrameRate::resolve(
         args.fps,
         args.fps.is_none() && !args.cfr && (args.vfr || opts.frame_rate.is_vfr()),
     )?;
@@ -278,7 +278,7 @@ fn run_cli(mut opts: ProcessingOptions) -> anyhow::Result<()> {
         "Input video required in CLI mode"
     );
     if opts.output.is_none() && opts.mask.is_none() && opts.cmd.is_none() {
-        opts.output = Some(rotaeno_stablizer::default_video_output(&opts.input));
+        opts.output = Some(rotaeno_stabilizer::default_video_output(&opts.input));
     }
 
     // CLI progress reporter

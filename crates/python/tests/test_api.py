@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import rotaeno_stablizer as rs
+import rotaeno_stabilizer as rs
 
 
 class ApiTests(unittest.TestCase):

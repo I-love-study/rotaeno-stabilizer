@@ -17,7 +17,7 @@ use gpui::{
     WindowOptions, actions, canvas, div, fill, img, prelude::*, px, relative, rgb, rgba, size,
 };
 use gpui_platform::application;
-use rotaeno_stablizer_core::{
+use rotaeno_stabilizer_core::{
     Backend, ProcessingOptions, ProcessingProgress, ProcessingReport, ProcessingStage,
     ProgressTracker, ffmpeg,
 };

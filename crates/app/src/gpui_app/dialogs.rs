@@ -32,7 +32,7 @@ impl Desktop {
                                             div()
                                                 .text_size(px(22.))
                                                 .font_weight(gpui::FontWeight::BOLD)
-                                                .child("Stablizer"),
+                                                .child("Stabilizer"),
                                         ),
                                 )
                                 .child(

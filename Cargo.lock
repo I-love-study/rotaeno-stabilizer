@@ -4405,7 +4405,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "rotaeno-stablizer"
+name = "rotaeno-stabilizer"
 version = "2.0.0"
 dependencies = [
  "anyhow",
@@ -4417,7 +4417,7 @@ dependencies = [
  "gpui_platform",
  "image",
  "log",
- "rotaeno-stablizer-core",
+ "rotaeno-stabilizer-core",
  "serde",
  "tempfile",
  "toml 1.2.3+spec-1.1.0",
@@ -4425,7 +4425,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "rotaeno-stablizer-core"
+name = "rotaeno-stabilizer-core"
 version = "2.0.0"
 dependencies = [
  "anyhow",
@@ -4439,12 +4439,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "rotaeno-stablizer-python"
+name = "rotaeno-stabilizer-python"
 version = "2.0.0"
 dependencies = [
  "anyhow",
  "pyo3",
- "rotaeno-stablizer-core",
+ "rotaeno-stabilizer-core",
 ]
 
 [[package]]

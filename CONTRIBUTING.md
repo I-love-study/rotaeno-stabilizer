@@ -19,11 +19,11 @@ On Ubuntu, see the [CI workflow](.github/workflows/ci.yml) for the native deskto
 Run either command from the repository root.
 
 ```sh
-cargo build --locked --release -p rotaeno-stablizer
-cargo build --locked --release -p rotaeno-stablizer --no-default-features --target-dir target/cli
+cargo build --locked --release -p rotaeno-stabilizer
+cargo build --locked --release -p rotaeno-stabilizer --no-default-features --target-dir target/cli
 ```
 
-The first command builds the desktop app in `target/release`. The second builds a CLI-only executable in `target/cli/release`. Both are called `rotaeno-stablizer` (`.exe` on Windows). The [release workflow](.github/workflows/release.yml) adds the variant, OS and architecture to the download names.
+The first command builds the desktop app in `target/release`. The second builds a CLI-only executable in `target/cli/release`. Both are called `rotaeno-stabilizer` (`.exe` on Windows). The [release workflow](.github/workflows/release.yml) adds the variant, OS and architecture to the download names.
 
 ## Check a change
 
@@ -36,5 +36,5 @@ For Python changes, [install the extension and run the API tests](crates/python/
 For rendering changes, compare video-only, mask-only and combined output with the pipeline benchmark. It needs an FFmpeg build with libx264.
 
 ```sh
-cargo bench --locked -p rotaeno-stablizer-core --bench pipeline
+cargo bench --locked -p rotaeno-stabilizer-core --bench pipeline
 ```

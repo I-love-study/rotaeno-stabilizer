@@ -1,5 +1,5 @@
 [package]
-name = "rotaeno-stablizer"
+name = "rotaeno-stabilizer"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -12,7 +12,7 @@ gpui-gui = ["dep:gpui", "dep:gpui_platform", "dep:futures", "dep:windows"]
 
 [dependencies]
 futures = { version = "0.3", optional = true }
-rotaeno-stablizer-core.workspace = true
+rotaeno-stabilizer-core.workspace = true
 anyhow.workspace = true
 log.workspace = true
 serde.workspace = true

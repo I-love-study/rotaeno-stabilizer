@@ -33,12 +33,12 @@ Animated AVIF examples from 1.x featuring [今天不是明天](https://www.bilib
 
 ## Command line
 
-The desktop build also accepts arguments. For a headless machine, pick **cli**. The examples assume the executable is named `rotaeno-stablizer` and on your `PATH`. In PowerShell, you can use the downloaded filename directly, e.g. `.\rotaeno-stablizer-cli-Windows-X64.exe`.
+The desktop build also accepts arguments. For a headless machine, pick **cli**. The examples assume the executable is named `rotaeno-stabilizer` and on your `PATH`. In PowerShell, you can use the downloaded filename directly, e.g. `.\rotaeno-stabilizer-cli-Windows-X64.exe`.
 
 ```sh
-rotaeno-stablizer -i recording.mp4 -o stable.mp4
-rotaeno-stablizer -i recording.mp4 -o edit.mp4 --mask mask.mp4
-rotaeno-stablizer -i recording.mp4 -o cover.mp4 --cover jacket.png
+rotaeno-stabilizer -i recording.mp4 -o stable.mp4
+rotaeno-stabilizer -i recording.mp4 -o edit.mp4 --mask mask.mp4
+rotaeno-stabilizer -i recording.mp4 -o cover.mp4 --cover jacket.png
 ```
 
 ## Which mode fits my recording?

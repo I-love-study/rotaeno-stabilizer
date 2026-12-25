@@ -42,17 +42,17 @@
 
 ## 命令行
 
-桌面版带参数启动时也能使用命令行。没有桌面环境可以下载 **cli** 版。下面假设可执行文件已命名为 `rotaeno-stablizer` 并加入 `PATH`。在 PowerShell 中也可以直接使用下载的文件名，例如 `.\rotaeno-stablizer-cli-Windows-X64.exe`。
+桌面版带参数启动时也能使用命令行。没有桌面环境可以下载 **cli** 版。下面假设可执行文件已命名为 `rotaeno-stabilizer` 并加入 `PATH`。在 PowerShell 中也可以直接使用下载的文件名，例如 `.\rotaeno-stabilizer-cli-Windows-X64.exe`。
 
 ```sh
 # 导出稳定后的视频
-rotaeno-stablizer -i recording.mp4 -o stable.mp4
+rotaeno-stabilizer -i recording.mp4 -o stable.mp4
 
 # 同时导出视频和遮罩
-rotaeno-stablizer -i recording.mp4 -o edit.mp4 --mask mask.mp4
+rotaeno-stabilizer -i recording.mp4 -o edit.mp4 --mask mask.mp4
 
 # 加上曲绘背景，保留原始帧时间戳
-rotaeno-stablizer -i recording.mp4 -o cover.mp4 --cover jacket.png --vfr
+rotaeno-stabilizer -i recording.mp4 -o cover.mp4 --cover jacket.png --vfr
 ```
 
 只需要 FFmpeg 旋转指令时，用 `--cmd rotation.cmd`，省略 `-o` 和 `--mask`。无标记录屏可以尝试 `--backend legacy --rotation-version visual --vfr`。
@@ -68,4 +68,4 @@ rotaeno-stablizer -i recording.mp4 -o cover.mp4 --cover jacket.png --vfr
 [构建与测试](CONTRIBUTING.md) · [更新记录](CHANGELOG.md) · [许可证](LICENSE)
 
 - [Lawrenceeeeeeee/python_rotaeno_stabilizer](https://github.com/Lawrenceeeeeeee/python_rotaeno_stabilizer)
-- [linnaea/obs-rotaeno-stablizer](https://github.com/linnaea/obs-rotaeno-stablizer)
+- [linnaea/obs-rotaeno-stabilizer](https://github.com/linnaea/obs-rotaeno-stabilizer)

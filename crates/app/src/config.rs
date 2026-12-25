@@ -1,5 +1,5 @@
 use anyhow::{Context, Result};
-use rotaeno_stablizer_core::{Backend, ProcessingOptions, RotationVersion};
+use rotaeno_stabilizer_core::{Backend, ProcessingOptions, RotationVersion};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
@@ -165,7 +165,7 @@ impl Config {
         Ok(ProcessingOptions {
             backend: self.video.effective_backend(),
             rotation_version: self.video.rotation_version,
-            frame_rate: rotaeno_stablizer_core::FrameRate::resolve(None, self.video.vfr)?,
+            frame_rate: rotaeno_stabilizer_core::FrameRate::resolve(None, self.video.vfr)?,
             encoder: optional(&self.codec.encoder),
             decoder: optional(&self.codec.decoder),
             bitrate: optional(&self.codec.bitrate),

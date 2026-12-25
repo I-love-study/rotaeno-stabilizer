@@ -1,6 +1,6 @@
 """Video stabilization and per-frame rotation analysis. Requires FFmpeg and ffprobe."""
 
-from ._rotaeno_stablizer import (
+from ._rotaeno_stabilizer import (
     ProcessingResult, Progress, VideoInfo, extract_rotation, probe, stabilize,
 )
 

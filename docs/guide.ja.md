@@ -89,7 +89,7 @@ Vulkan の番号は環境によって変わります。詳細は
 
 ## 設定とパスの扱い
 
-既定の `config.toml` がない場合は内蔵の既定値を使用します。`--config` で指定したファイルがない場合、読み込めない場合、TOML が無効な場合はエラーを報告します。`[other] loglevel` でログレベルを指定でき、`RUST_LOG` が優先されます。デスクトップ版は引数なしで起動すると既定で GUI を開きます。引数を指定した場合や `default_gui = false` の場合は CLI が起動します。`rotaeno-stablizer-cli` は常に CLI で動作します。
+既定の `config.toml` がない場合は内蔵の既定値を使用します。`--config` で指定したファイルがない場合、読み込めない場合、TOML が無効な場合はエラーを報告します。`[other] loglevel` でログレベルを指定でき、`RUST_LOG` が優先されます。デスクトップ版は引数なしで起動すると既定で GUI を開きます。引数を指定した場合や `default_gui = false` の場合は CLI が起動します。`rotaeno-stabilizer-cli` は常に CLI で動作します。
 
 翻訳と単色ロゴはプログラムに埋め込まれています。Windows アイコンは Cargo の `OUT_DIR` に生成し、ソースディレクトリには書き込みません。入力と出力のハードリンク別名を検査し、FFmpeg フィルターパスの引用符、空白、コンマ、角括弧を処理します。tiny-skia pipeline の回転補間は既定で bilinear です。`--rotation-filter nearest` も指定できます。
 
@@ -113,5 +113,5 @@ FFmpeg/libplacebo だけで実行できます。
 Vulkan デバイスを自動選択する場合：
 
 ```powershell
-rotaeno-stablizer --libplacebo --vulkan-device auto -i input.mp4 -o output.mp4
+rotaeno-stabilizer --libplacebo --vulkan-device auto -i input.mp4 -o output.mp4
 ```

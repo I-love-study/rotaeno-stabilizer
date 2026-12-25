@@ -1,11 +1,11 @@
 //! End-to-end CFR benchmark, including FFmpeg startup, pipes and encoding.
-use rotaeno_stablizer_core::{Backend, ProcessingOptions, run};
+use rotaeno_stabilizer_core::{Backend, ProcessingOptions, run};
 use std::{process::Command, time::Instant};
 
 fn main() -> anyhow::Result<()> {
     let dir = tempfile::tempdir()?;
     let input = dir.path().join("source.mp4");
-    let status = Command::new(rotaeno_stablizer_core::ffmpeg::find_ffmpeg())
+    let status = Command::new(rotaeno_stabilizer_core::ffmpeg::find_ffmpeg())
         .args([
             "-v",
             "error",

@@ -5,7 +5,7 @@ use std::{
 
 use pyo3::exceptions::{PyRuntimeError, PyTypeError, PyValueError};
 use pyo3::prelude::*;
-use rotaeno_stablizer_core::{
+use rotaeno_stabilizer_core::{
     self as core, Backend, ProcessingOptions, ProcessingProgress, ProcessingStage, ProgressTracker,
     rotation_calc::RotationDataExtractor,
 };
@@ -46,7 +46,7 @@ fn parse_rotation_version(value: &Bound<'_, PyAny>) -> PyResult<core::RotationVe
     ))
 }
 
-#[pyclass(frozen, get_all, module = "rotaeno_stablizer")]
+#[pyclass(frozen, get_all, module = "rotaeno_stabilizer")]
 struct VideoInfo {
     width: i32,
     height: i32,
@@ -56,7 +56,7 @@ struct VideoInfo {
     start_time: f64,
 }
 
-#[pyclass(frozen, get_all, module = "rotaeno_stablizer")]
+#[pyclass(frozen, get_all, module = "rotaeno_stabilizer")]
 struct ProcessingResult {
     backend: String,
     output: Option<PathBuf>,
@@ -66,7 +66,7 @@ struct ProcessingResult {
     elapsed: f64,
 }
 
-#[pyclass(frozen, get_all, module = "rotaeno_stablizer")]
+#[pyclass(frozen, get_all, module = "rotaeno_stabilizer")]
 struct Progress {
     stage: &'static str,
     fraction: Option<f64>,
@@ -237,7 +237,7 @@ fn stabilize(
 
 // Per-call state and frozen results let concurrent Python callers share this module.
 #[pymodule(gil_used = false)]
-fn _rotaeno_stablizer(module: &Bound<'_, PyModule>) -> PyResult<()> {
+fn _rotaeno_stabilizer(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<VideoInfo>()?;
     module.add_class::<Progress>()?;
     module.add_class::<ProcessingResult>()?;

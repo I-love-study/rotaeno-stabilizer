@@ -27,12 +27,12 @@
 
 ## コマンドライン
 
-デスクトップ版も引数を渡すと CLI として動作します。GUI が不要な場合は **cli** 版を選べます。以下では実行ファイルを `rotaeno-stablizer` にリネームし、`PATH` を通したものとします。PowerShell では `.\rotaeno-stablizer-cli-Windows-X64.exe` など、実際のファイル名に置き換えても実行できます。
+デスクトップ版も引数を渡すと CLI として動作します。GUI が不要な場合は **cli** 版を選べます。以下では実行ファイルを `rotaeno-stabilizer` にリネームし、`PATH` を通したものとします。PowerShell では `.\rotaeno-stabilizer-cli-Windows-X64.exe` など、実際のファイル名に置き換えても実行できます。
 
 ```sh
-rotaeno-stablizer -i recording.mp4 -o stable.mp4
-rotaeno-stablizer -i recording.mp4 -o edit.mp4 --mask mask.mp4
-rotaeno-stablizer -i recording.mp4 -o cover.mp4 --cover jacket.png
+rotaeno-stabilizer -i recording.mp4 -o stable.mp4
+rotaeno-stabilizer -i recording.mp4 -o edit.mp4 --mask mask.mp4
+rotaeno-stabilizer -i recording.mp4 -o cover.mp4 --cover jacket.png
 ```
 
 ## 録画に合う回転モードを選ぶ

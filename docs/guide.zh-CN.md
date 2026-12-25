@@ -13,8 +13,8 @@
 GUI 版无参数时默认打开 GPUI 界面，带参数时直接进入 CLI。CLI 版适合无桌面环境。使用两个构建目录可以保留两版程序。
 
 ```powershell
-cargo build --locked --release -p rotaeno-stablizer
-cargo build --locked --release -p rotaeno-stablizer --no-default-features --target-dir target/cli
+cargo build --locked --release -p rotaeno-stabilizer
+cargo build --locked --release -p rotaeno-stabilizer --no-default-features --target-dir target/cli
 ```
 
 处理开始后，窗口会切换到紧凑进度页。传统模式分别显示旋转分析和视频编码的进度，完成的阶段会收起并保留耗时。仅导出旋转指令时只显示分析。百分比和预计剩余时间针对当前阶段，成功写入输出后才显示 100%。
@@ -61,7 +61,7 @@ GUI 的“帧率模式 → VFR”选项和配置文件 `[video] vfr = true` 提�
 `--cfr` 可覆盖配置中的 VFR。tiny-skia pipeline 仅支持 CFR。
 
 ```powershell
-rotaeno-stablizer --libplacebo --vfr -i input.mp4 -o output.mp4 --mask mask.mp4
+rotaeno-stabilizer --libplacebo --vfr -i input.mp4 -o output.mp4 --mask mask.mp4
 ```
 
 视频和 mask 共用一次解码/旋转处理。mask 输出与视频尺寸、时间戳一致，表示透明度覆盖范围。
@@ -133,5 +133,5 @@ ffmpeg -init_hw_device vulkan=vk:<device> -filter_hw_device vk `
 使用自动 Vulkan 设备选择：
 
 ```powershell
-rotaeno-stablizer --libplacebo --vulkan-device auto -i input.mp4 -o output.mp4
+rotaeno-stabilizer --libplacebo --vulkan-device auto -i input.mp4 -o output.mp4
 ```

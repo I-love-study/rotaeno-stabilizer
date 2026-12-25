@@ -1,6 +1,6 @@
 # 性能测试和发布
 
-运行 `cargo bench --locked -p rotaeno-stablizer-core --bench pipeline` 测量仅视频、仅蒙版及双输出。基准需要支持 libx264 的 FFmpeg 和 ffprobe。输入为 1280×720、30 fps、60 帧合成视频。每组预热一次，随后取三次端到端耗时的中位数，包含进程启动和编码时间。
+运行 `cargo bench --locked -p rotaeno-stabilizer-core --bench pipeline` 测量仅视频、仅蒙版及双输出。基准需要支持 libx264 的 FFmpeg 和 ffprobe。输入为 1280×720、30 fps、60 帧合成视频。每组预热一次，随后取三次端到端耗时的中位数，包含进程启动和编码时间。
 
 `Release builds` 工作流可手动触发，也可推送 `v*` 标签触发。两种方式都会生成 Windows、Linux、macOS 的桌面版、命令行版和 Python wheel。推送标签还会发布到 GitHub Releases，不会自动上传 PyPI。
 

@@ -17,7 +17,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 WORK = ROOT / "target" / "processing-regression"
-APP = ROOT / "target" / "debug" / ("rotaeno-stablizer.exe" if os.name == "nt" else "rotaeno-stablizer")
+APP = ROOT / "target" / "debug" / ("rotaeno-stabilizer.exe" if os.name == "nt" else "rotaeno-stabilizer")
 
 
 def run(args, data=None, env=None):

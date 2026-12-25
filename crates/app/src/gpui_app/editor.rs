@@ -154,10 +154,10 @@ impl Desktop {
                 .context("Invalid output height")?;
             let rotation_version = self
                 .field_value(Field::RotationVersion, cx)
-                .parse::<rotaeno_stablizer_core::RotationVersion>()
+                .parse::<rotaeno_stabilizer_core::RotationVersion>()
                 .context("Invalid rotation version")?;
             Ok((
-                rotaeno_stablizer_core::FrameRate::resolve(fps, vfr)?,
+                rotaeno_stabilizer_core::FrameRate::resolve(fps, vfr)?,
                 height,
                 rotation_version,
             ))

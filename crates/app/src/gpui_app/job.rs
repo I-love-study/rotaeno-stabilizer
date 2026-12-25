@@ -1,6 +1,6 @@
 use super::*;
 use futures::{FutureExt, SinkExt, StreamExt, channel::mpsc};
-use rotaeno_stablizer_core::{CancellationToken, Cancelled, process_cancellable};
+use rotaeno_stabilizer_core::{CancellationToken, Cancelled, process_cancellable};
 
 pub(super) const COMPACT_HEIGHT: f32 = 210.;
 
@@ -25,7 +25,7 @@ pub(super) struct JobProgress {
     analysis_time: Option<Duration>,
     stage_percent: Option<f64>,
     finalizing: bool,
-    rate: rotaeno_stablizer_core::FrameRate,
+    rate: rotaeno_stabilizer_core::FrameRate,
     video_fps: f64,
     stats: String,
     ffmpeg_speed: Option<f64>,

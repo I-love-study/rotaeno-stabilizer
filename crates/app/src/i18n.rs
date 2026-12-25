@@ -66,10 +66,10 @@ pub fn normalize_locale(locale: &str) -> &'static str {
 
 fn load_ftl(locale: &str) -> &'static str {
     match normalize_locale(locale) {
-        "zh-CN" => include_str!("../locales/zh-CN/rotaeno_stablizer.ftl"),
-        "ja" => include_str!("../locales/ja/rotaeno_stablizer.ftl"),
-        "ko" => include_str!("../locales/ko/rotaeno_stablizer.ftl"),
-        _ => include_str!("../locales/rotaeno_stablizer.ftl"),
+        "zh-CN" => include_str!("../locales/zh-CN/rotaeno_stabilizer.ftl"),
+        "ja" => include_str!("../locales/ja/rotaeno_stabilizer.ftl"),
+        "ko" => include_str!("../locales/ko/rotaeno_stabilizer.ftl"),
+        _ => include_str!("../locales/rotaeno_stabilizer.ftl"),
     }
 }
 
