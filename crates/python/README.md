@@ -1,6 +1,6 @@
 # rotaeno_stablizer
 
-Python 3.12+ bindings for [Rotaeno Stabilizer](../../README.md). Install FFmpeg and ffprobe on your PATH. From the repository root, run `python -m pip install ./crates/python` in a virtual environment.
+Python 3.12+ bindings for [Rotaeno Stabilizer](../../README.en.md). Install FFmpeg and ffprobe on your PATH. From the repository root, run `python -m pip install ./crates/python` in a virtual environment.
 
 ```python
 import rotaeno_stablizer as rs

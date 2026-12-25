@@ -1,4 +1,4 @@
-[← Rotaeno Stabilizer](../README.md)
+[← Rotaeno Stabilizer](../README.en.md)
 
 # Advanced settings
 

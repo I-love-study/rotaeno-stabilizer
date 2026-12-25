@@ -2,7 +2,7 @@
 
 # Rotaeno Stabilizer
 
-[English](README.md) · [简体中文](README.zh-CN.md) · **日本語**
+[English](README.en.md) · [简体中文](README.md) · **日本語**
 
 スマホを回しても、プレイ画面は正位置のまま。Rotaeno Stabilizer は録画の四隅にあるマーカーから回転角を読み取り、フレームごとに向きを補正します。ジャケット画像を背景にした動画や、編集用のマスクを出力できます。
 
@@ -43,4 +43,4 @@ rotaeno-stablizer -i recording.mp4 -o cover.mp4 --cover jacket.png
 
 [詳細設定](docs/guide.ja.md) · [Python](crates/python/README.md) · [ビルドとテスト](CONTRIBUTING.md) · [ライセンス](LICENSE)
 
-従来の Python 版 GUI は [Python GUI v1.0.2](https://github.com/I-love-study/rotaeno-stabilizer/releases/tag/v1.0.2) をご覧ください。
+[1.x](https://github.com/I-love-study/rotaeno-stabilizer/tree/v1.x) から移行する場合、入力ファイルは `-i` で指定し、`-bg` は `--cover` に変更してください。従来の Python 版 GUI は [Python GUI v1.0.2](https://github.com/I-love-study/rotaeno-stabilizer/releases/tag/v1.0.2) をご覧ください。

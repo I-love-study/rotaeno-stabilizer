@@ -1,4 +1,4 @@
-[← Rotaeno Stabilizer](../README.zh-CN.md)
+[← Rotaeno Stabilizer](../README.md)
 
 # 进阶设置
 

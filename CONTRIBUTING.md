@@ -1,6 +1,6 @@
 # Building Rotaeno Stabilizer
 
-[Project overview](README.md) · [性能测试、发布与 Python wheel](docs/development.zh-CN.md)
+[Project overview](README.en.md) · [性能测试、发布与 Python wheel](docs/development.zh-CN.md)
 
 ## Workspace
 
