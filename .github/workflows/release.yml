@@ -4,11 +4,6 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
-    inputs:
-      full:
-        description: Build all platforms (default is Linux x64 only)
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -27,14 +22,10 @@ jobs:
   python:
     needs: version
     uses: ./.github/workflows/build-python.yml
-    with:
-      full: ${{ github.event_name == 'push' || inputs.full }}
 
   app:
     needs: version
     uses: ./.github/workflows/build-app.yml
-    with:
-      full: ${{ github.event_name == 'push' || inputs.full }}
 
   pypi:
     if: github.event_name == 'push'

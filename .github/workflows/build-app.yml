@@ -2,10 +2,6 @@ name: Build apps
 
 on:
   workflow_call:
-    inputs:
-      full:
-        required: true
-        type: boolean
 
 permissions:
   contents: read
@@ -15,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(inputs.full && '["ubuntu-26.04", "windows-latest", "macos-15"]' || '["ubuntu-26.04"]') }}
+        os: [ubuntu-26.04, windows-latest, macos-15]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
