@@ -37,8 +37,8 @@ try {
     await page.click(button)
     await page.waitForFunction(() => !document.querySelector<HTMLInputElement>('#source')!.disabled)
     const status = await page.locator('#status').innerText()
-    assert(await page.locator('#report').isVisible())
     assert.match(status, /完成|已保存/)
+    assert(await page.locator('#report').isVisible())
     console.log(status, await page.locator('#info').innerText())
   }
   for (const backend of backends) {

@@ -54,11 +54,18 @@ self.onmessage = async ({ data: { file, cover, side, seconds, backend, stream, b
     const geometry = await loadGeometry(width, height, side)
     side = geometry.OUTPUT_W
     const label = outputCodec === 'hevc' ? 'H.265 (HEVC)' : 'H.264'
-    if (outputCodec === 'hevc' && !await canEncodeVideo('hevc', {
+    const hardwareEncoder = await canEncodeVideo(outputCodec, {
       width: side, height: side, bitrate, hardwareAcceleration: 'prefer-hardware',
-    })) throw Error('当前设备不支持此尺寸的 HEVC 编码，请降低尺寸或选择 H.264。')
+    })
+    if (outputCodec === 'hevc' && !hardwareEncoder)
+      throw Error('当前设备不支持此尺寸的 HEVC 编码，请降低尺寸或选择 H.264。')
     const info = `${codec} · ${width} × ${height} → ${label} · ${side} × ${side}`
     if (!await track.canDecode()) throw Error('无法解码，请尝试 H.264 录屏。 | ' + codec)
+    // Conversion applies one acceleration preference to both decoder and encoder.
+    const decoder = await track.getDecoderConfig()
+    const hardwareDecoder = decoder && hardwareEncoder && (await VideoDecoder.isConfigSupported({
+      ...decoder, hardwareAcceleration: 'prefer-hardware',
+    })).supported
 
     // Cancel the track rotation in Conversion to avoid its intermediate canvas.
     // Mirrored tracks still use the library's full transform.
@@ -90,7 +97,7 @@ self.onmessage = async ({ data: { file, cover, side, seconds, backend, stream, b
       video: {
         codec: outputCodec, bitrate, allowTransformationMetadata: false,
         rotate: ((360 - rotation) % 360) as Rotation,
-        hardwareAcceleration: 'prefer-hardware',
+        hardwareAcceleration: hardwareDecoder ? 'prefer-hardware' : 'no-preference',
         processedWidth: side, processedHeight: side,
         process(sample) {
           let canvas: OffscreenCanvas
