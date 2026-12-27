@@ -6,7 +6,7 @@
 
 Rotaeno를 플레이하면서 휴대폰을 돌리면 녹화 영상 속 판정 영역도 같이 돌아갑니다. Rotaeno Stabilizer는 원본 녹화 영상의 네 모서리에 있는 회전 마커를 읽어 프레임마다 방향을 보정하고, 판정 영역의 방향을 일정하게 유지합니다.
 
-[데스크톱 버전 다운로드](https://github.com/I-love-study/rotaeno-stabilizer/releases) · [고급 설정 (영어)](docs/guide.md) · [1.x에서 업그레이드](#1x에서-업그레이드)
+[데스크톱 버전 다운로드](https://github.com/I-love-study/rotaeno-stabilizer/releases) · [웹 버전 (V2 기기 내 처리)](web/README.md) · [고급 설정 (영어)](docs/guide.md) · [1.x에서 업그레이드](#1x에서-업그레이드)
 
 ## 출력 예시
 
@@ -14,7 +14,7 @@ Rotaeno를 플레이하면서 휴대폰을 돌리면 녹화 영상 속 판정 �
 | :---: | :---: |
 | ![원형으로 자른 보정 화면](docs_image/normal.avif) | ![곡의 커버 이미지를 배경으로 사용한 보정 화면](docs_image/with_background.avif) |
 
-미리보기는 [PIKASONIC](https://space.bilibili.com/262995951) feat. [兰音 Reine](https://space.bilibili.com/698029620)의 곡 [今天不是明天](https://www.bilibili.com/video/BV1pi4y1B7oz)을 사용한 1.x 데모 영상입니다. 재생하려면 애니메이션 AVIF를 지원하는 브라우저가 필요합니다. 아래 표는 2.0 기준입니다.
+미리보기는 [PIKASONIC](https://space.bilibili.com/262995951) feat. [兰音 Reine](https://space.bilibili.com/698029620)의 곡 [今天不是明天](https://www.bilibili.com/video/BV1pi4y1B7oz)을 사용한 1.x 데모 영상입니다. 재생하려면 애니메이션 AVIF를 지원하는 브라우저가 필요합니다. 아래 표는 2.x 데스크톱 버전과 CLI 기준입니다.
 
 | 원하는 결과 | 데스크톱 버전 | 명령줄 |
 | --- | --- | --- |

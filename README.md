@@ -6,7 +6,7 @@
 
 玩 Rotaeno 时，手机跟着谱面转，录屏里的判定区也会转。把原始录屏放进来，程序会读取四角的旋转标记，逐帧转回画面，让判定区始终朝上。
 
-[下载桌面版](https://github.com/I-love-study/rotaeno-stabilizer/releases) · [进阶设置](docs/guide.zh-CN.md) · [从 1.x 升级](#从-1x-升级)
+[下载桌面版](https://github.com/I-love-study/rotaeno-stabilizer/releases) · [Web 版（V2 本地处理）](web/README.md) · [进阶设置](docs/guide.zh-CN.md) · [从 1.x 升级](#从-1x-升级)
 
 ## 输出效果
 
@@ -14,7 +14,7 @@
 | :---: | :---: |
 | ![圆形裁切后的稳定画面](docs_image/normal.avif) | ![加入曲绘背景的稳定画面](docs_image/with_background.avif) |
 
-沿用 1.x 的《[今天不是明天](https://www.bilibili.com/video/BV1pi4y1B7oz)》演示片段，音乐由 [PIKASONIC](https://space.bilibili.com/262995951) feat. [兰音 Reine](https://space.bilibili.com/698029620) 创作。预览需要浏览器支持 AVIF 动图。下表对应 2.0 的操作。
+沿用 1.x 的《[今天不是明天](https://www.bilibili.com/video/BV1pi4y1B7oz)》演示片段，音乐由 [PIKASONIC](https://space.bilibili.com/262995951) feat. [兰音 Reine](https://space.bilibili.com/698029620) 创作。预览需要浏览器支持 AVIF 动图。下表适用于 2.x 桌面版和命令行。
 
 | 想要的效果 | 桌面版 | 命令行 |
 | --- | --- | --- |

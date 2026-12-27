@@ -6,7 +6,7 @@
 
 When you turn your phone to play Rotaeno, the playfield rotates in the screen recording too. Rotaeno Stabilizer reads the rotation markers in the four corners of the original recording and rotates each frame to keep the playfield upright.
 
-[Download the desktop app](https://github.com/I-love-study/rotaeno-stabilizer/releases) · [Advanced settings](docs/guide.md) · [Upgrade from 1.x](#upgrade-from-1x)
+[Download the desktop app](https://github.com/I-love-study/rotaeno-stabilizer/releases) · [Web app (local V2 processing)](web/README.md) · [Advanced settings](docs/guide.md) · [Upgrade from 1.x](#upgrade-from-1x)
 
 ## Output examples
 
@@ -14,7 +14,7 @@ When you turn your phone to play Rotaeno, the playfield rotates in the screen re
 | :---: | :---: |
 | ![Stabilized playfield with a circular crop](docs_image/normal.avif) | ![Stabilized playfield with cover art in the background](docs_image/with_background.avif) |
 
-These previews use the 1.x demo clip featuring [今天不是明天](https://www.bilibili.com/video/BV1pi4y1B7oz) by [PIKASONIC](https://space.bilibili.com/262995951) feat. [兰音 Reine](https://space.bilibili.com/698029620). Your browser needs animated AVIF support to play the previews. The controls below are for 2.0.
+These previews use the 1.x demo clip featuring [今天不是明天](https://www.bilibili.com/video/BV1pi4y1B7oz) by [PIKASONIC](https://space.bilibili.com/262995951) feat. [兰音 Reine](https://space.bilibili.com/698029620). Your browser needs animated AVIF support to play the previews. The controls below are for the 2.x desktop app and CLI.
 
 | What you want | Desktop app | Command line |
 | --- | --- | --- |

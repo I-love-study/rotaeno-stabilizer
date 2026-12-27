@@ -41,7 +41,7 @@ CLI で `--mask` または `--cmd` のみ指定した場合、その出力だけ
 既定では検出した入力フレームレートで CFR を出力します。`--fps 60` で指定できます。
 `--vfr` は legacy と libplacebo で入力の各フレームのタイムスタンプを保持し、
 `--fps` とは併用できません。GUI の「FPS モード → VFR」と設定の `[video] vfr = true`
-も同じ機能です。`--cfr` は設定を上書きします。tiny-skia pipeline は CFR のみ対応します。
+も同じ機能です。`--cfr` は設定を上書きします。Vello CPU pipeline は CFR のみ対応します。
 
 動画とマスクは一度のデコード・回転処理を共有します。マスクはアルファの被覆率を示し、
 動画と同じサイズとタイムスタンプで出力されます。
@@ -89,9 +89,9 @@ Vulkan の番号は環境によって変わります。詳細は
 
 ## 設定とパスの扱い
 
-既定の `config.toml` がない場合は内蔵の既定値を使用します。`--config` で指定したファイルがない場合、読み込めない場合、TOML が無効な場合はエラーを報告します。`[other] loglevel` でログレベルを指定でき、`RUST_LOG` が優先されます。デスクトップ版は引数なしで起動すると既定で GUI を開きます。引数を指定した場合や `default_gui = false` の場合は CLI が起動します。`rotaeno-stabilizer-cli` は常に CLI で動作します。
+既定の `config.toml` がない場合は内蔵の既定値を使用します。`--config` で指定したファイルがない場合、読み込めない場合、TOML が無効な場合はエラーを報告します。`[other] loglevel` でログレベルを指定でき、`RUST_LOG` が優先されます。ログフィルターの `/` 以降は文字列として部分一致で検索します（例 `RUST_LOG=info/Video`）。デスクトップ版は引数なしで起動すると既定で GUI を開きます。引数を指定した場合や `default_gui = false` の場合は CLI が起動します。`rotaeno-stabilizer-cli` は常に CLI で動作します。
 
-翻訳と単色ロゴはプログラムに埋め込まれています。Windows アイコンは Cargo の `OUT_DIR` に生成し、ソースディレクトリには書き込みません。入力と出力のハードリンク別名を検査し、FFmpeg フィルターパスの引用符、空白、コンマ、角括弧を処理します。tiny-skia pipeline の回転補間は既定で bilinear です。`--rotation-filter nearest` も指定できます。
+翻訳と単色ロゴはプログラムに埋め込まれています。Windows アイコンは Cargo の `OUT_DIR` に生成し、ソースディレクトリには書き込みません。入力と出力のハードリンク別名を検査し、FFmpeg フィルターパスの引用符、空白、コンマ、角括弧を処理します。Vello CPU pipeline の回転補間は既定で bilinear です。`--rotation-filter nearest` も指定できます。
 
 ## libplacebo の hook の仕組み
 

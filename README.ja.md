@@ -6,7 +6,7 @@
 
 Rotaeno のプレイ中にスマートフォンを回すと、録画の判定エリアも一緒に回転します。Rotaeno Stabilizer は元の録画の四隅にあるマーカーから回転角を読み取り、フレームごとに向きを補正して、判定エリアを常に正位置に保ちます。
 
-[デスクトップ版をダウンロード](https://github.com/I-love-study/rotaeno-stabilizer/releases) · [詳細設定](docs/guide.ja.md) · [1.x からの移行](#1x-からの移行)
+[デスクトップ版をダウンロード](https://github.com/I-love-study/rotaeno-stabilizer/releases) · [Web 版（V2・端末内処理）](web/README.md) · [詳細設定](docs/guide.ja.md) · [1.x からの移行](#1x-からの移行)
 
 ## 出力例
 
@@ -14,7 +14,7 @@ Rotaeno のプレイ中にスマートフォンを回すと、録画の判定エ
 | :---: | :---: |
 | ![円形にクロップした補正後の画面](docs_image/normal.avif) | ![ジャケット画像を背景にした補正後の画面](docs_image/with_background.avif) |
 
-プレビューには、[PIKASONIC](https://space.bilibili.com/262995951) feat. [兰音 Reine](https://space.bilibili.com/698029620) の楽曲「[今天不是明天](https://www.bilibili.com/video/BV1pi4y1B7oz)」を使った 1.x のデモ映像を使用しています。再生にはアニメーション AVIF に対応したブラウザーが必要です。以下は 2.0 での操作です。
+プレビューには、[PIKASONIC](https://space.bilibili.com/262995951) feat. [兰音 Reine](https://space.bilibili.com/698029620) の楽曲「[今天不是明天](https://www.bilibili.com/video/BV1pi4y1B7oz)」を使った 1.x のデモ映像を使用しています。再生にはアニメーション AVIF に対応したブラウザーが必要です。以下は 2.x のデスクトップ版と CLI での操作です。
 
 | やりたいこと | デスクトップ版 | コマンドライン |
 | --- | --- | --- |

@@ -42,7 +42,7 @@ CLI `--mask` or `--cmd` alone produces only that output; a default video is crea
 Output is explicitly CFR by default, using the detected source frame rate. Use `--fps 60`
 to choose a rate. `--vfr` preserves source frame timestamps with legacy or libplacebo and
 cannot be combined with `--fps`. The GUI's Frame timing → VFR selection and `[video] vfr = true` enable the
-same mode; `--cfr` overrides the configuration. The tiny-skia pipeline supports CFR only.
+same mode; `--cfr` overrides the configuration. The Vello CPU pipeline supports CFR only.
 
 ```text
 rotaeno-stabilizer --libplacebo --vfr -i input.mp4 -o output.mp4 --mask mask.mp4
@@ -97,9 +97,9 @@ an arbitrary rotated UV lookup.
 
 ## Configuration and path handling
 
-A missing default `config.toml` uses built-in defaults. An explicitly selected `--config` must exist, be readable, and contain valid TOML. `[other] loglevel` controls logging (`RUST_LOG` takes precedence). The desktop build opens the GUI by default when started without arguments. Passing arguments or setting `default_gui = false` starts the CLI. The `rotaeno-stabilizer-cli` build always starts the CLI.
+A missing default `config.toml` uses built-in defaults. An explicitly selected `--config` must exist, be readable, and contain valid TOML. `[other] loglevel` controls logging (`RUST_LOG` takes precedence). The optional message filter after `/` matches a literal substring, as in `RUST_LOG=info/Video`. The desktop build opens the GUI by default when started without arguments. Passing arguments or setting `default_gui = false` starts the CLI. The `rotaeno-stabilizer-cli` build always starts the CLI.
 
-Translations and the wordmark are embedded. Windows icons are generated in Cargo's `OUT_DIR`, without modifying the source tree. Input/output protection checks hard-link aliases, and FFmpeg filter paths support quotes, spaces, commas, and brackets. The tiny-skia pipeline defaults to bilinear rotation sampling; `--rotation-filter nearest` is also supported.
+Translations and the wordmark are embedded. Windows icons are generated in Cargo's `OUT_DIR`, without modifying the source tree. Input/output protection checks hard-link aliases, and FFmpeg filter paths support quotes, spaces, commas, and brackets. The Vello CPU pipeline defaults to bilinear rotation sampling; `--rotation-filter nearest` is also supported.
 
 Extra codec arguments retain the existing Windows backslash rules, preserve single-quoted values literally, and never perform shell expansion. Rust translations support single-line messages and literal variable replacement; use `fluent-bundle` before adding other Fluent syntax.
 

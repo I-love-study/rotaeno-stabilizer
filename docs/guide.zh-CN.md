@@ -58,7 +58,7 @@ CLI 只指定 `--mask` 或 `--cmd` 时，仅生成对应输出；未指定任何
 默认明确输出 CFR，帧率采用探测到的输入帧率；`--fps 60` 可指定输出帧率。
 `--vfr` 保留输入逐帧时间戳，适用于 legacy 和 libplacebo，不能与 `--fps` 同时使用。
 GUI 的“帧率模式 → VFR”选项和配置文件 `[video] vfr = true` 提供相同功能；
-`--cfr` 可覆盖配置中的 VFR。tiny-skia pipeline 仅支持 CFR。
+`--cfr` 可覆盖配置中的 VFR。Vello CPU pipeline 仅支持 CFR。
 
 ```powershell
 rotaeno-stabilizer --libplacebo --vfr -i input.mp4 -o output.mp4 --mask mask.mp4
@@ -107,9 +107,9 @@ Vulkan 编号取决于本机环境，不能写死为某个 GPU。可参考
 
 ## 配置与路径处理
 
-默认 `config.toml` 不存在时使用内置默认值。显式 `--config` 指定的文件不存在、无法读取或 TOML 无效时会报告错误。`[other] loglevel` 设置日志级别，可由 `RUST_LOG` 覆盖。`default_gui = false` 使 GUI 版无参数启动时也进入 CLI。
+默认 `config.toml` 不存在时使用内置默认值。显式 `--config` 指定的文件不存在、无法读取或 TOML 无效时会报告错误。`[other] loglevel` 设置日志级别，可由 `RUST_LOG` 覆盖。日志过滤器中 `/` 后面的内容按字面子串匹配，例如 `RUST_LOG=info/Video`。`default_gui = false` 使 GUI 版无参数启动时也进入 CLI。
 
-翻译与字标内嵌在程序中，不依赖启动工作目录。生成的 Windows 图标位于 Cargo `OUT_DIR`，构建不再写回源码目录。输入和输出会检查硬链接别名；FFmpeg 滤镜路径支持单引号、空格、逗号和方括号。tiny-skia pipeline 默认使用双线性旋转采样，也支持 `--rotation-filter nearest`。
+翻译与字标内嵌在程序中，不依赖启动工作目录。生成的 Windows 图标位于 Cargo `OUT_DIR`，构建不再写回源码目录。输入和输出会检查硬链接别名；FFmpeg 滤镜路径支持单引号、空格、逗号和方括号。Vello CPU pipeline 默认使用双线性旋转采样，也支持 `--rotation-filter nearest`。
 
 额外编码参数保留现有的 Windows 反斜杠规则；单引号中的内容按字面保留，不执行 shell 展开。Rust 侧翻译目前支持单行消息与 `{ $变量 }` 替换，新增完整 Fluent 语法时应使用 `fluent-bundle`。
 
