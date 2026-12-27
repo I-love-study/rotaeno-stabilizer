@@ -46,14 +46,11 @@ pub(super) fn process(
     let hook_path = temp_dir.path().join("rotation_v2.hook");
     fs::write(&hook_path, hook)
         .with_context(|| format!("failed to write {}", hook_path.display()))?;
-    let background_path = temp_dir.path().join("background.png");
+    let background_path = temp_dir.path().join("background.rgba");
     let background =
         (!draw_background && opts.output.is_some()).then_some(background_path.as_path());
     if let Some(path) = background {
-        geometry
-            .background(opts.cover.as_deref())?
-            .save_png(path)
-            .context("failed to save background PNG")?;
+        geometry.write_background(path, opts.cover.as_deref())?;
     }
 
     let total_frames = (video_info.duration * fps).ceil().max(1.0) as u64;
@@ -82,18 +79,17 @@ fn build_hook(
     rotation_filter: RotationFilter,
     draw_background: bool,
 ) -> String {
-    let (crop_x, crop_y, crop_w, crop_h) = geometry.source_crop;
-    let display_w = video_info.width as f64;
-    let display_h = video_info.height as f64;
+    let (crop_x, crop_y, crop_w, crop_h) =
+        geometry.normalized_crop(video_info.width, video_info.height);
     let replacements = [
         ("@VIDEO_W@", format_number(geometry.video_crop.0 as f64)),
         ("@VIDEO_H@", format_number(geometry.video_crop.1 as f64)),
         ("@OUTPUT_W@", format_number(geometry.output_size.0 as f64)),
         ("@OUTPUT_H@", format_number(geometry.output_size.1 as f64)),
-        ("@CROP_X@", format_number(crop_x / display_w)),
-        ("@CROP_Y@", format_number(crop_y / display_h)),
-        ("@CROP_W@", format_number(crop_w / display_w)),
-        ("@CROP_H@", format_number(crop_h / display_h)),
+        ("@CROP_X@", format_number(crop_x)),
+        ("@CROP_Y@", format_number(crop_y)),
+        ("@CROP_W@", format_number(crop_w)),
+        ("@CROP_H@", format_number(crop_h)),
         ("@CIRCLE_CROP@", geometry.circle_crop.to_string()),
         ("@DRAW_BACKGROUND@", draw_background.to_string()),
         ("@RING_RADIUS@", format_number(geometry.circle_radius)),
@@ -156,7 +152,10 @@ fn generate_command(
     }
     cmd.input(&opts.input);
     if let Some(path) = background {
-        cmd.input(path);
+        cmd.format("rawvideo")
+            .pix_fmt("rgba")
+            .size(output_w, output_h)
+            .input(path);
     }
     let (format, label) = if background.is_none() && opts.mask.is_none() {
         ("yuv420p", "output")

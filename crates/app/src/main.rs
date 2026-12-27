@@ -108,7 +108,7 @@ struct CliArgs {
     #[arg(long = "cli", hide = true)]
     _cli: bool,
 
-    /// Use new tiny-skia pipeline (instead of ffmpeg sendcmd)
+    /// Use the Vello CPU pipeline (instead of ffmpeg sendcmd)
     #[arg(long, conflicts_with_all = ["libplacebo", "backend"])]
     pub pipeline: bool,
 

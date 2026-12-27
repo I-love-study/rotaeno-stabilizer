@@ -8,9 +8,11 @@ description = "Video stabilization engine for Rotaeno game recordings"
 
 [dependencies]
 anyhow.workspace = true
+
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+vello_cpu = { version = "0.5", default-features = false, features = ["std", "u8_pipeline", "multithreading"] }
 log.workspace = true
 serde.workspace = true
-tiny-skia.workspace = true
 # Use the installed FFmpeg. Skip the HTTP client and archive extractors.
 ffmpeg-sidecar = { version = "2.7.1", default-features = false }
 serde_json = "1"

@@ -82,7 +82,7 @@ impl TryFrom<i32> for RotationVersion {
     }
 }
 
-/// Sampling mode used by the tiny-skia pipeline and libplacebo rotation hook.
+/// Sampling mode used by the Vello CPU pipeline and libplacebo rotation hook.
 #[derive(Debug, Clone, Copy, Default)]
 pub enum RotationFilter {
     /// Hardware texture filtering; best quality for arbitrary angles.
@@ -177,7 +177,7 @@ impl ProcessingOptions {
         }
         anyhow::ensure!(
             self.backend != Backend::Pipeline || timing != FrameRate::Preserve,
-            "The tiny-skia pipeline only supports CFR; disable VFR or choose legacy/libplacebo"
+            "The Vello CPU pipeline only supports CFR; disable VFR or choose legacy/libplacebo"
         );
         anyhow::ensure!(
             self.backend == Backend::Legacy || self.cmd.is_none(),

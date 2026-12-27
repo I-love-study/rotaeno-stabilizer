@@ -7,6 +7,7 @@ Artifacts are kept in target/processing-regression for inspection.
 
 import argparse
 import json
+import math
 import os
 import re
 from pathlib import Path
@@ -41,10 +42,15 @@ def raw_frames(path, pixel_format="rgb24"):
                 "-f", "rawvideo", "-pix_fmt", pixel_format, "-"])
 
 
-def fixture(path, width=96, height=54, rate="25"):
+def fixture(path, width=96, height=54, rate="25", marker=False):
     frames = bytearray()
     for index in range(12):
         frame = bytearray([0, 180, 0] * (width * height))
+        if marker:
+            # Red square centered at (+24, -8) relative to the frame center.
+            for y in range(height // 2 - 14, height // 2 - 2):
+                start = (y * width + width // 2 + 18) * 3
+                frame[start:start + 36] = bytes([255, 0, 0]) * 12
         code = (index % 8) * 512  # 0, 45, 90, ... degrees
         for corner, (left, top) in enumerate([(0, 0), (width - 8, 0), (0, height - 8), (width - 8, height - 8)]):
             rgb = bytes(255 if code & (1 << (11 - corner * 3 - channel)) else 0 for channel in range(3))
@@ -116,6 +122,44 @@ def check(backend, name):
     print(f"PASS {name}: timestamps, shared outputs, masks, cropping, full rotation, cover alpha")
 
 
+def check_pipeline_rendering(sampling):
+    # Exercise the scaled crop path and compare separate outputs with the
+    # combined job. The mask must not pick up any opaque background pixels.
+    source = WORK / "marked.mp4"
+    fixture(source, 120, marker=True)
+    options = ["--fps", "25", "--height", "72", "--rotation-filter", sampling]
+    video, mask = process(source, ["--pipeline"], f"pipeline-scaled-{sampling}", *options)
+    info = probe(video)["streams"][0]
+    assert (info["width"], info["height"]) == (72, 72)
+    for flag, reference in [("-o", video), ("--mask", mask)]:
+        path = WORK / f"single-{reference.name}"
+        run([APP, "--cli", "--pipeline", "--force", "-i", source, flag, path,
+             "--encoder", "libx264", "--decoder", "h264",
+             "--extra-params", "-crf 0 -preset ultrafast", *options])
+        assert raw_frames(path) == raw_frames(reference), flag
+    gray = raw_frames(mask, "gray")
+    rgb = raw_frames(video)
+    assert len(gray) == 17 * 72 * 72
+    for offset in range(0, len(gray), 72 * 72):
+        center = offset + 36 * 72 + 36
+        assert gray[offset] < 10 and gray[center] > 245
+        assert rgb[center * 3 + 1] > 120
+    # The fixture's source PTS is N + floor(N/2) at 25 Hz. Check all
+    # eight directions, including the sign of rotation and crop origin.
+    for n in range(8):
+        angle = -n * math.pi / 4
+        x = 36 + 18 * math.cos(angle) + 6 * math.sin(angle)
+        y = 36 + 18 * math.sin(angle) - 6 * math.cos(angle)
+        start = (n + n // 2) * 72 * 72 * 3
+        red = [i for i in range(72 * 72) if rgb[start + i * 3] > 160
+               and rgb[start + i * 3 + 1] < 80]
+        assert red, n
+        cx = sum(i % 72 + 0.5 for i in red) / len(red)
+        cy = sum(i // 72 + 0.5 for i in red) / len(red)
+        assert math.hypot(cx - x, cy - y) < 1.5, (n, cx, cy, x, y)
+    print(f"PASS pipeline: scaled {sampling} sampling, eight rotations, mask-only and video-only outputs")
+
+
 def check_libplacebo_video_only():
     # Single-pass rendering must preserve the timeline and draw the ring even
     # where the rotated source rectangle does not cover the output canvas.
@@ -165,6 +209,21 @@ def timing_edges(backend, name):
         assert len(info["frames"]) == 17 and abs(float(info["streams"][0]["duration"]) - 0.68) < 0.001, (name, info)
         assert timestamps(probe(mask)) == timestamps(info)
     print(f"PASS {name}: audio duration" + (", fractional/offset VFR and rotation alignment" if name != "pipeline" else ""))
+
+
+def check_legacy_tail_duration():
+    source = WORK / "fractional-long-tail.mp4"
+    # Keep every PTS and extend the final packet from 1001 to 5500 ticks.
+    run(["ffmpeg", "-v", "error", "-y", "-i", WORK / "fractional.mp4", "-c:v", "copy",
+         "-bsf:v", r"setts=duration=if(eq(N\,11)\,5500\,DURATION)", source])
+    expected = probe(source)
+    video, mask = process(source, [], "legacy-long-tail", "--vfr")
+    for path in (video, mask):
+        actual = probe(path)
+        assert len(actual["frames"]) == len(expected["frames"])
+        assert all(abs(a - b) < 0.000002 for a, b in zip(timestamps(actual), timestamps(expected)))
+        assert abs(float(actual["streams"][0]["duration"]) - float(expected["streams"][0]["duration"])) < 0.000002
+    print("PASS legacy: VFR video and mask preserve a longer final frame")
 
 
 def review_edges(backend, name):
@@ -217,6 +276,10 @@ def configuration_edges():
         assert b"Input video required" in error and b"Rotaeno Stabilizer v" not in error
         env["RUST_LOG"] = "info"
         assert b"Rotaeno Stabilizer v" in rejected("--config", config)
+        env["RUST_LOG"] = "rotaeno_stabilizer=info/Rotaeno Stabilizer"
+        assert b"Rotaeno Stabilizer v" in rejected("--config", config)
+        env["RUST_LOG"] = "info/Rotaeno.*Stabilizer"
+        assert b"Rotaeno Stabilizer v" not in rejected("--config", config)
         assert b"unexpected argument" in rejected("--gui")
     print("PASS configuration errors, default CLI mode, logging and environment override")
 
@@ -238,8 +301,11 @@ def main():
     run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=red@0.5:s=64x64,format=rgba", "-frames:v", "1", WORK / "transparent-cover.png"])
     check([], "legacy")
     timing_edges([], "legacy")
+    check_legacy_tail_duration()
     review_edges([], "legacy")
     check(["--pipeline"], "pipeline")
+    for sampling in ["nearest", "bilinear"]:
+        check_pipeline_rendering(sampling)
     timing_edges(["--pipeline"], "pipeline")
     review_edges(["--pipeline"], "pipeline")
     if args.libplacebo:

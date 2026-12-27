@@ -1,7 +1,7 @@
-//! Decode once, rotate/composite with tiny-skia, and encode video and/or mask.
+//! Decode once, rotate/composite with Vello CPU, and encode video and/or mask.
 //! Rawvideo pipes have no per-frame timestamps, so this backend outputs CFR.
 
-use crate::background::PaintMsg;
+use crate::background::{VideoGeometry, brush, circle_alpha};
 use crate::ffmpeg::{self, VideoInfo};
 use crate::processing::{
     ProcessingOptions, ProcessingStage, ProgressSink, RotationFilter, report_progress,
@@ -12,25 +12,31 @@ use anyhow::{Context, Result, anyhow};
 
 use log::info;
 use std::io::{BufReader, BufWriter, Read, Write};
+use std::sync::Arc;
 use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
-use tiny_skia::{Color, Mask, MaskType, PixmapPaint, Transform};
+use vello_cpu::{
+    Mask, RenderContext, Resources,
+    color::palette::css,
+    kurbo::{Affine, Rect},
+    peniko::ImageQuality,
+};
 
 #[allow(clippy::too_many_arguments)]
 fn run_pipeline(
     opts: &ProcessingOptions,
     extractor: &RotationDataExtractor,
     video_info: &VideoInfo,
-    paint: &PaintMsg,
+    geometry: &VideoGeometry,
     fps: f64,
     encoder: Option<&str>,
     progress_tx: &mut ProgressSink<'_>,
 ) -> Result<()> {
     let (video_w, video_h) = (video_info.width as u32, video_info.height as u32);
-    let (crop_w, crop_h) = paint.geometry.video_crop;
-    let (out_w, out_h) = paint.geometry.output_size;
-    let square_size = paint.geometry.rotation_size;
+    let (crop_w, crop_h) = geometry.video_crop;
+    let (out_w, out_h) = geometry.output_size;
+
     let src_frame_bytes = (video_w as usize)
         .checked_mul(video_h as usize)
         .and_then(|size| size.checked_mul(3))
@@ -138,133 +144,118 @@ fn run_pipeline(
         Ok(count)
     });
 
-    // For an integer crop without resizing, convert just the visible RGB rows.
-    // Sampling the rotation markers still uses the original, uncropped frame.
-    let (crop_x, crop_y) = paint.geometry.crop_offset;
-    let direct = paint.geometry.video_resize == (video_w, video_h)
-        && crop_x + crop_w <= video_w
-        && crop_y + crop_h <= video_h;
-    let mut source = if direct {
-        None
+    // An opaque video and its mask have identical coverage. Draw the same
+    // transformed rectangle in white for mask output, without sampling RGB.
+    let mut canvas = new_pixmap(out_w, out_h)?;
+    let mut ctx = RenderContext::new(canvas.width(), canvas.height());
+    let mut resources = Resources::new();
+    let circle = if geometry.circle_crop {
+        Some(Mask::from_parts(
+            circle_alpha(geometry.output_size, crop_w)?,
+            canvas.width(),
+            canvas.height(),
+        ))
     } else {
-        Some(new_pixmap(video_w, video_h).context("Cannot allocate source pixmap")?)
+        None
     };
-    let mut cropped = new_pixmap(crop_w, crop_h).context("Cannot allocate crop pixmap")?;
-    let alpha = Mask::from_pixmap(paint.image_alpha.as_ref(), MaskType::Alpha);
-    let mut rotated =
-        new_pixmap(square_size, square_size).context("Cannot allocate rotation pixmap")?;
-    // When the canvas matches the rotation square, composite behind the already
-    // rotated pixels in place. Keep a separate canvas only for centered clipping.
-    let in_place = (out_w, out_h) == (square_size, square_size);
-    let behind = PixmapPaint {
-        blend_mode: tiny_skia::BlendMode::DestinationOver,
-        ..Default::default()
-    };
-    let mut output = opts
-        .output
-        .as_ref()
-        .filter(|_| !in_place)
-        .map(|_| new_pixmap(out_w, out_h))
-        .transpose()?;
     let mut mask_frame = opts
         .mask
         .as_ref()
         .map(|_| zeroed_buffer(out_w as usize * out_h as usize))
         .transpose()?;
-    let resize_transform = Transform::from_scale(
-        paint.geometry.video_resize.0 as f32 / video_w as f32,
-        paint.geometry.video_resize.1 as f32 / video_h as f32,
-    )
-    .post_translate(
-        -(paint.geometry.crop_offset.0 as f32),
-        -(paint.geometry.crop_offset.1 as f32),
-    );
-    let resize_paint = crate::util::bilinear_paint();
-    let rotation_paint = match opts.rotation_filter {
-        RotationFilter::Bilinear => crate::util::bilinear_paint(),
-        RotationFilter::Nearest => PixmapPaint::default(),
+    let (crop_x, crop_y) = geometry.crop_offset;
+    let direct = geometry.video_resize == (video_w, video_h)
+        && crop_x + crop_w <= video_w
+        && crop_y + crop_h <= video_h;
+    let (src_w, src_h) = if direct {
+        (crop_w, crop_h)
+    } else {
+        (video_w, video_h)
     };
-    let offset_x = (out_w as i32 - square_size as i32) / 2;
-    let offset_y = (out_h as i32 - square_size as i32) / 2;
+    let mut video = if opts.output.is_some() {
+        Some((
+            brush(Arc::new(geometry.background(opts.cover.as_deref())?)),
+            Arc::new(new_pixmap(src_w, src_h)?),
+        ))
+    } else {
+        None
+    };
+    let quality = match opts.rotation_filter {
+        RotationFilter::Nearest => ImageQuality::Low,
+        RotationFilter::Bilinear => ImageQuality::Medium,
+    };
+    let canvas_rect = Rect::new(0., 0., out_w as f64, out_h as f64);
+    let crop_rect = Rect::new(0., 0., crop_w as f64, crop_h as f64);
+    let sampling = if direct {
+        Affine::IDENTITY
+    } else {
+        // Map source pixels into the crop before rotating the rectangle.
+        Affine::translate((-(crop_x as f64), -(crop_y as f64)))
+            * Affine::scale_non_uniform(
+                geometry.video_resize.0 as f64 / video_w as f64,
+                geometry.video_resize.1 as f64 / video_h as f64,
+            )
+    };
     let mut count = 0;
     let mut last_progress_report = Instant::now();
     report_progress(progress_tx, ProcessingStage::Encoding, 0, total)?;
     while let Ok(buf) = frame_rx.recv() {
         progress_tx.cancel.check()?;
         let angle = extractor.compute_frame_rotation(&buf, video_w, video_h);
-        if let Some(source) = &mut source {
-            expand_rgb(&buf, source.data_mut());
-            cropped.fill(Color::TRANSPARENT);
-            cropped.draw_pixmap(0, 0, source.as_ref(), &resize_paint, resize_transform, None);
-        } else {
-            let x = crop_x as usize * 3;
-            let width = crop_w as usize * 3;
-            for (row, dst) in buf
-                .chunks_exact(video_w as usize * 3)
-                .skip(crop_y as usize)
-                .zip(cropped.data_mut().chunks_exact_mut(crop_w as usize * 4))
+        let rotation = Affine::translate(canvas_rect.center().to_vec2())
+            * Affine::rotate(angle.to_radians())
+            * Affine::translate(-crop_rect.center().to_vec2());
+        if let Some(gray) = &mut mask_frame {
+            ctx.reset();
+            ctx.set_transform(rotation);
+            if let Some(mask) = &circle {
+                ctx.set_mask(mask.clone());
+            }
+            ctx.set_paint(css::WHITE);
+            ctx.fill_rect(&crop_rect);
+            ctx.flush();
+            ctx.render(&mut canvas, &mut resources);
+            for (v, pixel) in gray
+                .iter_mut()
+                .zip(canvas.data_as_u8_slice().chunks_exact(4))
             {
-                expand_rgb(&row[x..x + width], dst);
+                *v = pixel[3];
             }
         }
-        cropped.apply_mask(&alpha);
-        rotated.fill(Color::TRANSPARENT);
-        let transform = Transform::from_rotate(angle as f32)
-            .pre_translate(-(crop_w as f32) / 2.0, -(crop_h as f32) / 2.0)
-            .post_translate(square_size as f32 / 2.0, square_size as f32 / 2.0);
-        rotated.draw_pixmap(0, 0, cropped.as_ref(), &rotation_paint, transform, None);
-        if let Some(mask_frame) = &mut mask_frame {
-            // Read only the visible alpha channel. Outside the square the reusable
-            // gray buffer stays black. Keep the original square sampling coordinates.
-            let src_x = (-offset_x).max(0) as usize;
-            let dst_x = offset_x.max(0) as usize;
-            let width = square_size.min(out_w) as usize;
-            for (src, dst) in rotated
-                .data()
-                .as_chunks::<4>()
-                .0
-                .chunks_exact(square_size as usize)
-                .skip((-offset_y).max(0) as usize)
-                .zip(
-                    mask_frame
-                        .chunks_exact_mut(out_w as usize)
-                        .skip(offset_y.max(0) as usize),
-                )
-            {
-                for (pixel, mask) in src[src_x..src_x + width]
-                    .iter()
-                    .zip(&mut dst[dst_x..dst_x + width])
+        if let Some((background, src)) = &mut video {
+            // Release the last frame's brush before reusing its allocation.
+            ctx.reset();
+            ctx.set_paint(background.clone());
+            ctx.fill_rect(&canvas_rect);
+            let data = Arc::make_mut(src).data_as_u8_slice_mut();
+            if direct {
+                let x = crop_x as usize * 3;
+                let width = crop_w as usize * 3;
+                for (row, dst) in buf
+                    .chunks_exact(video_w as usize * 3)
+                    .skip(crop_y as usize)
+                    .zip(data.chunks_exact_mut(crop_w as usize * 4))
                 {
-                    *mask = pixel[3];
+                    expand_rgb(&row[x..x + width], dst);
                 }
+            } else {
+                expand_rgb(&buf, data);
             }
-        }
-        if let Some(output) = &mut output {
-            output.data_mut().copy_from_slice(paint.background.data());
-            // Negative offsets are intentional: tiny-skia clips the layer.
-            output.draw_pixmap(
-                offset_x,
-                offset_y,
-                rotated.as_ref(),
-                &PixmapPaint::default(),
-                Transform::identity(),
-                None,
-            );
-        } else if opts.output.is_some() {
-            rotated.draw_pixmap(
-                0,
-                0,
-                paint.background.as_ref(),
-                &behind,
-                Transform::identity(),
-                None,
-            );
+            ctx.set_transform(rotation);
+            ctx.set_paint_transform(sampling);
+            if let Some(mask) = &circle {
+                ctx.set_mask(mask.clone());
+            }
+            ctx.set_paint(brush(src.clone()).with_quality(quality));
+            ctx.fill_rect(&crop_rect);
+            ctx.flush();
+            ctx.render(&mut canvas, &mut resources);
         }
         let write_result = writers.iter_mut().try_for_each(|(writer, mask)| {
             let data = if *mask {
                 mask_frame.as_deref().expect("mask output has a buffer")
             } else {
-                output.as_ref().unwrap_or(&rotated).data()
+                canvas.data_as_u8_slice()
             };
             writer.write_all(data)
         });
@@ -342,11 +333,10 @@ pub(super) fn process(
     progress_tx: &mut ProgressSink<'_>,
 ) -> Result<()> {
     let fps = opts.frame_rate.nominal(video_info.fps);
-    let paint = PaintMsg::from_video_info(
+    let geometry = VideoGeometry::new(
         video_info.height,
         video_info.width,
         opts.output_height(),
-        opts.cover.as_deref(),
         opts.circle_crop,
         opts.auto_crop,
         opts.display_all,
@@ -356,7 +346,7 @@ pub(super) fn process(
         opts,
         &RotationDataExtractor::for_version(opts.rotation_version),
         video_info,
-        &paint,
+        &geometry,
         fps,
         encoder.as_deref(),
         progress_tx,

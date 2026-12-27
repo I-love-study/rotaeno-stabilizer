@@ -102,6 +102,12 @@ pub struct RotationDataExtractor {
     version: crate::RotationVersion,
 }
 
+pub(crate) struct RotationTiming {
+    pub time_base: (i32, i32),
+    pub first_pts: i64,
+    pub last_duration: Option<i64>,
+}
+
 impl RotationDataExtractor {
     pub fn for_version(version: crate::RotationVersion) -> Self {
         Self { version }
@@ -156,17 +162,18 @@ impl RotationDataExtractor {
             )
         } else {
             format!(
-                "[0:v]{fps_filter}format=rgb24,split=4[top_left][top_right][bottom_left][bottom_right];\
+                "[0:v]{fps_filter}showinfo=checksum=0,format=rgb24,split=4[top_left][top_right][bottom_left][bottom_right];\
              [top_left]crop=2:2:{center}:{center},scale=1:1:flags=area[top_left];\
              [top_right]crop=2:2:iw-5:{center},scale=1:1:flags=area[top_right];\
              [bottom_left]crop=2:2:{center}:ih-5,scale=1:1:flags=area[bottom_left];\
              [bottom_right]crop=2:2:iw-5:ih-5,scale=1:1:flags=area[bottom_right];\
-             [top_left][top_right][bottom_left][bottom_right]hstack=inputs=4,showinfo=checksum=0[rotation]"
+             [top_left][top_right][bottom_left][bottom_right]hstack=inputs=4[rotation]"
             )
         };
 
         // Rawvideo carries no timestamps; never let the output muxer duplicate
         // or discard frames before Rust pairs them with showinfo timestamps.
+        // Read the timing before hstack, which can also clear frame durations.
         cmd.filter_complex(filter)
             .map("[rotation]")
             .format("rawvideo")
@@ -183,6 +190,7 @@ impl RotationDataExtractor {
         codec: Option<&str>,
     ) -> Result<Vec<(f64, f64)>> {
         self.export_rotation_data_with_progress(video_name, fps, codec, None)
+            .map(|(data, _)| data)
     }
 
     pub(crate) fn export_rotation_data_with_progress(
@@ -191,7 +199,7 @@ impl RotationDataExtractor {
         fps: Option<f64>,
         codec: Option<&str>,
         mut progress: Option<(&mut crate::processing::ProgressSink<'_>, u64)>,
-    ) -> Result<Vec<(f64, f64)>> {
+    ) -> Result<(Vec<(f64, f64)>, Option<RotationTiming>)> {
         if let Some((tx, total)) = progress.as_mut() {
             crate::processing::report_progress(
                 tx,
@@ -221,9 +229,12 @@ impl RotationDataExtractor {
             .take_stderr()
             .context("No rotation decoder stderr")?;
         // Drain stderr while reading frames, including on long recordings.
-        let log_thread = std::thread::spawn(move || -> Result<(Vec<f64>, String)> {
+        let log_thread = std::thread::spawn(move || -> Result<_> {
             let mut timestamps = Vec::new();
-            let mut time_base = None;
+            let mut time_base: Option<(i32, i32)> = None;
+            let mut first_pts = None;
+            let mut stable_time_base = true;
+            let mut last_duration = None;
             let mut tail = std::collections::VecDeque::new();
             for line in std::io::BufReader::new(stderr).lines() {
                 let line = line?;
@@ -236,7 +247,12 @@ impl RotationDataExtractor {
                             .context("Missing time base")?
                             .split_once('/')
                             .context("Invalid time base")?;
-                        time_base = Some(num.parse::<f64>()? / den.parse::<f64>()?);
+                        let (num, den) = (num.parse::<i32>()?, den.parse::<i32>()?);
+                        anyhow::ensure!(num > 0 && den > 0, "Invalid time base");
+                        if first_pts.is_some() && time_base != Some((num, den)) {
+                            stable_time_base = false;
+                        }
+                        time_base = Some((num, den));
                     }
                     if let Some(value) = line.split(" pts:").nth(1) {
                         let pts = value
@@ -244,8 +260,14 @@ impl RotationDataExtractor {
                             .next()
                             .context("Missing frame timestamp")?
                             .parse::<i64>()?;
-                        timestamps
-                            .push(pts as f64 * time_base.context("Missing showinfo time base")?);
+                        let (num, den) = time_base.context("Missing showinfo time base")?;
+                        timestamps.push(pts as f64 * (f64::from(num) / f64::from(den)));
+                        first_pts.get_or_insert(pts);
+                        last_duration = line
+                            .split_once(" duration:")
+                            .and_then(|(_, value)| value.split_whitespace().next())
+                            .and_then(|value| value.parse::<i64>().ok())
+                            .filter(|duration| *duration > 0);
                     }
                 }
                 tail.push_back(line);
@@ -253,7 +275,17 @@ impl RotationDataExtractor {
                     tail.pop_front();
                 }
             }
-            Ok((timestamps, tail.into_iter().collect::<Vec<_>>().join("\n")))
+            Ok((
+                timestamps,
+                time_base.filter(|_| stable_time_base).zip(first_pts).map(
+                    |(time_base, first_pts)| RotationTiming {
+                        time_base,
+                        first_pts,
+                        last_duration,
+                    },
+                ),
+                tail.into_iter().collect::<Vec<_>>().join("\n"),
+            ))
         });
         let mut reader = std::io::BufReader::new(stdout);
         let mut results = Vec::new();
@@ -300,7 +332,7 @@ impl RotationDataExtractor {
         }
 
         let status = child.wait()?;
-        let (timestamps, log) = log_thread
+        let (timestamps, timing, log) = log_thread
             .join()
             .map_err(|_| anyhow!("Rotation log reader panicked"))??;
         if !status.success() {
@@ -349,7 +381,7 @@ impl RotationDataExtractor {
             )?;
         }
         info!("Extracted {} rotation data points", results.len());
-        Ok(results)
+        Ok((results, timing))
     }
 
     /// Generate ffmpeg sendcmd lines from the video.

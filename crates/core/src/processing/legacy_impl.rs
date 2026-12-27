@@ -1,9 +1,9 @@
 //! Legacy two-pass ffmpeg sendcmd-based video processing.
 
-use crate::background::PaintMsg;
+use crate::background::{VideoGeometry, circle_alpha};
 use crate::ffmpeg::{self, VideoInfo};
 use crate::processing::ProcessingOptions;
-use crate::rotation_calc::RotationDataExtractor;
+use crate::rotation_calc::{RotationDataExtractor, RotationTiming};
 
 use crate::processing::{ProcessingStage, ProgressSink, report_progress};
 use anyhow::{Context, Result};
@@ -50,7 +50,7 @@ pub(super) fn process(
     }
     // Rotation calculation
     let extractor = RotationDataExtractor::for_version(opts.rotation_version);
-    let rotation_data = extractor.export_rotation_data_with_progress(
+    let (rotation_data, timing) = extractor.export_rotation_data_with_progress(
         input,
         (!opts.frame_rate.is_vfr()).then_some(actual_fps),
         decoder.as_deref(),
@@ -83,32 +83,34 @@ pub(super) fn process(
 
     if encoding {
         // Generate background and alpha
-        let paint_msg = PaintMsg::from_video_info(
+        let geometry = VideoGeometry::new(
             video_info.height,
             video_info.width,
             height,
-            cover,
             opts.circle_crop,
             opts.auto_crop,
             opts.display_all,
         )?;
-        let bg_path = temp_path.join("background.png");
-        let alpha_path = temp_path.join("image_alpha.png");
-        paint_msg
-            .background
-            .save_png(&bg_path)
-            .context("Failed to save background PNG")?;
-        paint_msg
-            .image_alpha
-            .save_png(&alpha_path)
-            .context("Failed to save alpha PNG")?;
+        let bg_path = temp_path.join("background.rgba");
+        let alpha_path = temp_path.join("alpha.gray");
+        if opts.output.is_some() {
+            geometry.write_background(&bg_path, cover)?;
+        }
+        let (w, h) = geometry.video_crop;
+        let alpha = if geometry.circle_crop {
+            circle_alpha((w, h), w)?
+        } else {
+            vec![255; w as usize * h as usize]
+        };
+        std::fs::write(&alpha_path, alpha).context("Cannot write raw alpha mask")?;
         let cmd = generate_video_command(
             opts,
             &bg_path,
             &alpha_path,
             video_info,
-            &paint_msg,
+            &geometry,
             &rotate_data_path,
+            timing,
             actual_fps,
             encoder.as_deref(),
             decoder.as_deref(),
@@ -126,12 +128,24 @@ fn generate_video_command(
     background: &Path,
     alpha: &Path,
     video_info: &VideoInfo,
-    paint_msg: &crate::background::PaintMsg,
+    geometry: &VideoGeometry,
     sendcmd_path: &Path,
+    timing: Option<RotationTiming>,
     fps: f64,
     encoder: Option<&str>,
     decoder: Option<&str>,
 ) -> Result<FfmpegCommand> {
+    let background_timing = timing.and_then(|timing| {
+        let (num, den) = timing.time_base;
+        let duration = if opts.frame_rate.is_vfr() {
+            timing.last_duration?
+        } else {
+            // The fps filter uses one time base tick per frame.
+            1
+        };
+        let rate_den = i32::try_from(duration.checked_mul(i64::from(num))?).ok()?;
+        Some((timing, format!("{den}/{rate_den}")))
+    });
     let mut cmd = crate::ffmpeg::command();
     if opts.force {
         cmd.overwrite();
@@ -142,8 +156,17 @@ fn generate_video_command(
         cmd.codec_video(codec);
     }
     cmd.input(&opts.input);
-    cmd.input(alpha);
+    cmd.format("rawvideo")
+        .pix_fmt("gray")
+        .size(geometry.video_crop.0, geometry.video_crop.1)
+        .input(alpha);
     if opts.output.is_some() {
+        cmd.format("rawvideo")
+            .pix_fmt("rgba")
+            .size(geometry.output_size.0, geometry.output_size.1);
+        if let Some((_, rate)) = &background_timing {
+            cmd.args(["-framerate", rate]);
+        }
         cmd.input(background);
     }
     let rate = if opts.frame_rate.is_vfr() {
@@ -151,11 +174,11 @@ fn generate_video_command(
     } else {
         format!("fps={fps},")
     };
-    let (resize_w, resize_h) = paint_msg.geometry.video_resize;
-    let (crop_w, crop_h) = paint_msg.geometry.video_crop;
-    let (crop_x, crop_y) = paint_msg.geometry.crop_offset;
-    let (out_w, out_h) = paint_msg.geometry.output_size;
-    let side = paint_msg.geometry.rotation_size;
+    let (resize_w, resize_h) = geometry.video_resize;
+    let (crop_w, crop_h) = geometry.video_crop;
+    let (crop_x, crop_y) = geometry.crop_offset;
+    let (out_w, out_h) = geometry.output_size;
+    let side = geometry.rotation_size;
     let sendcmd = ffmpeg::escape_filter_path(sendcmd_path)?;
     let mut graph = format!(
         "[0:v]{rate}scale={resize_w}:{resize_h},crop={crop_w}:{crop_h}:{crop_x}:{crop_y}:exact=1,setsar=1[frame];\
@@ -173,14 +196,26 @@ fn generate_video_command(
         } else {
             "layer"
         };
-        // The moving video must drive the clock. A static PNG as overlay's
-        // main input would force its own (normally 25 fps) timestamps.
-        graph.push_str(&format!(
-            ";[{layer}]split[foreground][clock];\
-             [clock]drawbox=color=black:t=fill:replace=1[canvas];\
-             [canvas][2:v]overlay=eof_action=repeat:format=auto[background];\
-             [background][foreground]overlay=format=auto[output]"
-        ));
+        if let Some((timing, _)) = background_timing {
+            // After the single background frame, framesync follows the foreground PTS.
+            // Match its time base and first PTS, and carry the source tail duration
+            // on the background frame because overlay keeps the main frame's duration.
+            let first_pts = timing.first_pts;
+            let (tb_num, tb_den) = timing.time_base;
+            graph.push_str(&format!(
+                ";[2:v]settb={tb_num}/{tb_den},setpts={first_pts}[background];\
+                 [background][{layer}]overlay=format=auto[output]"
+            ));
+        } else {
+            // Keep the foreground in charge if timing is incomplete or changes
+            // during decoding. Older FFmpeg builds can omit frame durations.
+            graph.push_str(&format!(
+                ";[{layer}]split[foreground][clock];\
+                 [clock]drawbox=color=black:t=fill:replace=1[canvas];\
+                 [canvas][2:v]overlay=eof_action=repeat:format=auto[background];\
+                 [background][foreground]overlay=format=auto[output]"
+            ));
+        }
     }
     if opts.mask.is_some() {
         let layer = if opts.output.is_some() {
