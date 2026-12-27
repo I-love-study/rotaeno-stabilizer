@@ -6,7 +6,7 @@
 
 Rotaeno를 플레이하면서 휴대폰을 돌리면 녹화 영상 속 판정 영역도 같이 돌아갑니다. Rotaeno Stabilizer는 원본 녹화 영상의 네 모서리에 있는 회전 마커를 읽어 프레임마다 방향을 보정하고, 판정 영역의 방향을 일정하게 유지합니다.
 
-[데스크톱 버전 다운로드](https://github.com/I-love-study/rotaeno-stabilizer/releases) · [웹 버전 (V2 기기 내 처리)](web/README.md) · [고급 설정 (영어)](docs/guide.md) · [1.x에서 업그레이드](#1x에서-업그레이드)
+[데스크톱 버전 다운로드](https://github.com/I-love-study/rotaeno-stabilizer/releases) · [웹 버전 (V2 기기 내 처리)](https://i-love-study.github.io/rotaeno-stabilizer/) · [고급 설정 (영어)](docs/guide.md) · [1.x에서 업그레이드](#1x에서-업그레이드)
 
 ## 출력 예시
 

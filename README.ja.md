@@ -6,7 +6,7 @@
 
 Rotaeno のプレイ中にスマートフォンを回すと、録画の判定エリアも一緒に回転します。Rotaeno Stabilizer は元の録画の四隅にあるマーカーから回転角を読み取り、フレームごとに向きを補正して、判定エリアを常に正位置に保ちます。
 
-[デスクトップ版をダウンロード](https://github.com/I-love-study/rotaeno-stabilizer/releases) · [Web 版（V2・端末内処理）](web/README.md) · [詳細設定](docs/guide.ja.md) · [1.x からの移行](#1x-からの移行)
+[デスクトップ版をダウンロード](https://github.com/I-love-study/rotaeno-stabilizer/releases) · [Web 版（V2・端末内処理）](https://i-love-study.github.io/rotaeno-stabilizer/) · [詳細設定](docs/guide.ja.md) · [1.x からの移行](#1x-からの移行)
 
 ## 出力例
 

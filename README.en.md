@@ -6,7 +6,7 @@
 
 When you turn your phone to play Rotaeno, the playfield rotates in the screen recording too. Rotaeno Stabilizer reads the rotation markers in the four corners of the original recording and rotates each frame to keep the playfield upright.
 
-[Download the desktop app](https://github.com/I-love-study/rotaeno-stabilizer/releases) · [Web app (local V2 processing)](web/README.md) · [Advanced settings](docs/guide.md) · [Upgrade from 1.x](#upgrade-from-1x)
+[Download the desktop app](https://github.com/I-love-study/rotaeno-stabilizer/releases) · [Web app (local V2 processing)](https://i-love-study.github.io/rotaeno-stabilizer/) · [Advanced settings](docs/guide.md) · [Upgrade from 1.x](#upgrade-from-1x)
 
 ## Output examples
 

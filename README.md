@@ -6,7 +6,7 @@
 
 玩 Rotaeno 时，手机跟着谱面转，录屏里的判定区也会转。把原始录屏放进来，程序会读取四角的旋转标记，逐帧转回画面，让判定区始终朝上。
 
-[下载桌面版](https://github.com/I-love-study/rotaeno-stabilizer/releases) · [Web 版（V2 本地处理）](web/README.md) · [进阶设置](docs/guide.zh-CN.md) · [从 1.x 升级](#从-1x-升级)
+[下载桌面版](https://github.com/I-love-study/rotaeno-stabilizer/releases) · [Web 版（V2 本地处理）](https://i-love-study.github.io/rotaeno-stabilizer/) · [进阶设置](docs/guide.zh-CN.md) · [从 1.x 升级](#从-1x-升级)
 
 ## 输出效果
 
