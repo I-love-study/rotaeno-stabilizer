@@ -181,9 +181,13 @@ fn parse_vulkan_listing(text: &str) -> Vec<(String, String)> {
         if !in_listing {
             continue;
         }
-        // FFmpeg prefixes verbose log lines with `[Vulkan @ ...]`.
-        let line = line.split_once(']').map_or(line, |(_, rest)| rest);
-        let Some((index, name)) = line.trim().split_once(':') else {
+        // ffmpeg-sidecar enables level+info, so a component prefix can be
+        // followed by a separate [verbose] prefix even at -loglevel verbose.
+        let mut line = line.trim_start();
+        while let Some((_, rest)) = line.strip_prefix('[').and_then(|s| s.split_once(']')) {
+            line = rest.trim_start();
+        }
+        let Some((index, name)) = line.split_once(':') else {
             continue;
         };
         if index.parse::<u32>().is_err() {
@@ -683,6 +687,21 @@ mod tests {
             Some(7)
         );
         assert_eq!(parse_ffmpeg_major("ffmpeg version git-unknown"), None);
+    }
+
+    #[test]
+    fn parses_sidecar_vulkan_log_levels() {
+        let text = "[Vulkan @ 123] [verbose] GPU listing:\n\
+                    [Vulkan @ 123] [verbose]     0: Intel UHD (integrated) (0x9a60)\n\
+                    [Vulkan @ 123] [verbose]     1: NVIDIA RTX (discrete) (0x2560)\n\
+                    [Vulkan @ 123] [verbose] Device 0 selected: Intel UHD";
+        assert_eq!(
+            parse_vulkan_listing(text),
+            vec![
+                ("0".to_string(), "Intel UHD (integrated)".to_string()),
+                ("1".to_string(), "NVIDIA RTX (discrete)".to_string()),
+            ]
+        );
     }
 
     #[test]
