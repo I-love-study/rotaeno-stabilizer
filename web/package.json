@@ -1,0 +1,23 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run typecheck && vite build --base=./",
+    "bench": "node scripts/bench.ts",
+    "test": "node tests/check-shader.ts",
+    "typecheck": "node scripts/build-rust.ts && tsc --noEmit"
+  },
+  "dependencies": {
+    "mediabunny": "^1.66.8"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}
